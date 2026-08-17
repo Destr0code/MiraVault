@@ -1,10 +1,12 @@
 import CatalogPage from '@/components/catalog/CatalogPage'
+import { useTranslation } from '@/i18n'
 
 export default function Books() {
+  const { t } = useTranslation()
   return (
     <CatalogPage
-      title="Libros"
-      description="Tu estanteria digital local, con portadas y clasificacion basadas en los archivos importados."
+      title={t('books.title')}
+      description={t('books.description')}
       initialType="book"
     />
   )

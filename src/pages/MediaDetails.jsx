@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import { useTranslation } from '@/i18n'
 import Spinner from '@/components/ui/Spinner'
 import EmptyState from '@/components/ui/EmptyState'
 import { useToast } from '@/components/ui/Toast'
 import { useFavoritesStore } from '@/store/favoritesStore'
 import { useWatchProgressStore, getProgressKey, formatProgress, progressPercent } from '@/store/watchProgressStore'
 import { useLibraryStatusStore } from '@/store/libraryStatusStore'
-import { getEffectiveStatus, STATUS_LABELS } from '@/utils/libraryProgress'
+import { getEffectiveStatus } from '@/utils/libraryProgress'
 
 function HeartIcon({ filled }) {
   return (
@@ -52,6 +53,7 @@ function getDirectoryName(filePath) {
 }
 
 function Poster({ detail }) {
+  const { t } = useTranslation()
   const [imageError, setImageError] = useState(false)
 
   if (detail?.poster && !imageError) {
@@ -67,7 +69,7 @@ function Poster({ detail }) {
 
   return (
     <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,var(--accent-muted),transparent)] px-8 text-center text-2xl font-semibold text-[color:var(--text-primary)]">
-      {detail?.title || 'Sin portada'}
+      {detail?.title || t('mediaDetails.noPoster')}
     </div>
   )
 }
@@ -102,6 +104,7 @@ function TrashIcon() {
 }
 
 function MetadataEditor({ detail, onSave, onReset }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [advanced, setAdvanced] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -173,9 +176,9 @@ function MetadataEditor({ detail, onSave, onReset }) {
     <section className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-card)]/35 p-4">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Metadata manual</h2>
+          <h2 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.metadataManual')}</h2>
           <p className="mt-1 text-sm text-[color:var(--text-secondary)]">
-            {detail.manualOverride ? 'Usando una seleccion manual. No se pisa al reescanear.' : 'Elige entre varias opciones si el automatico falla.'}
+            {detail.manualOverride ? t('mediaDetails.metadataManualUsing') : t('mediaDetails.metadataManualChoose')}
           </p>
         </div>
         <button
@@ -187,7 +190,7 @@ function MetadataEditor({ detail, onSave, onReset }) {
           }}
           className="rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]"
         >
-          {open ? 'Cerrar opciones' : 'Cambiar datos'}
+          {open ? t('mediaDetails.closeOptions') : t('mediaDetails.changeData')}
         </button>
       </div>
 
@@ -195,13 +198,13 @@ function MetadataEditor({ detail, onSave, onReset }) {
         <div className="mt-4 space-y-4">
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={searchOptions} disabled={searching} className="rounded-xl bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-              {searching ? 'Buscando...' : 'Buscar opciones'}
+              {searching ? t('mediaDetails.searchingDots') : t('mediaDetails.searchOptions')}
             </button>
             <button type="button" onClick={() => setAdvanced((value) => !value)} className="rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">
-              {advanced ? 'Ocultar manual' : 'Edicion manual'}
+              {advanced ? t('mediaDetails.hideManual') : t('mediaDetails.manualEdit')}
             </button>
             <button type="button" onClick={handleReset} disabled={saving} className="rounded-xl border border-[#e05555]/35 px-4 py-2 text-sm text-[#e05555] hover:bg-[#e05555]/10 disabled:opacity-50">
-              Restaurar automatico
+              {t('mediaDetails.restoreAutomatic')}
             </button>
           </div>
 
@@ -214,13 +217,13 @@ function MetadataEditor({ detail, onSave, onReset }) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-sm font-semibold text-[color:var(--text-primary)]">{option.title || 'Sin titulo'}</h3>
+                      <h3 className="truncate text-sm font-semibold text-[color:var(--text-primary)]">{option.title || t('mediaDetails.noTitle')}</h3>
                       {option.year ? <span className="text-xs text-[color:var(--text-muted)]">{option.year}</span> : null}
                     </div>
                     <p className="mt-1 text-xs uppercase tracking-[0.16em] text-[color:var(--accent)]">{option.provider}</p>
-                    <p className="mt-2 line-clamp-3 text-xs leading-5 text-[color:var(--text-secondary)]">{option.synopsis || 'Sin sinopsis.'}</p>
+                    <p className="mt-2 line-clamp-3 text-xs leading-5 text-[color:var(--text-secondary)]">{option.synopsis || t('mediaDetails.noSynopsis')}</p>
                     <button type="button" onClick={() => useOption(option)} disabled={saving} className="mt-3 rounded-xl bg-[color:var(--accent)] px-3 py-2 text-xs font-medium text-white disabled:opacity-50">
-                      Usar esta opcion
+                      {t('mediaDetails.useThisOption')}
                     </button>
                   </div>
                 </article>
@@ -228,27 +231,27 @@ function MetadataEditor({ detail, onSave, onReset }) {
             </div>
           ) : (
             <p className="rounded-2xl border border-[color:var(--border)] bg-black/10 p-4 text-sm text-[color:var(--text-secondary)]">
-              {searching ? 'Buscando coincidencias...' : 'No hay opciones cargadas todavia.'}
+              {searching ? t('mediaDetails.searchingMatches') : t('mediaDetails.noOptionsLoaded')}
             </p>
           )}
 
           {advanced ? (
             <div className="space-y-4 border-t border-[color:var(--border)] pt-4">
               <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_120px_120px]">
-                <input value={form.title} onChange={(event) => updateField('title', event.target.value)} placeholder="Titulo" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
-                <input value={form.year} onChange={(event) => updateField('year', event.target.value)} placeholder="Ano" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
-                <input value={form.rating} onChange={(event) => updateField('rating', event.target.value)} placeholder="Rating" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+                <input value={form.title} onChange={(event) => updateField('title', event.target.value)} placeholder={t('mediaDetails.titlePlaceholder')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+                <input value={form.year} onChange={(event) => updateField('year', event.target.value)} placeholder={t('mediaDetails.yearPlaceholder')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+                <input value={form.rating} onChange={(event) => updateField('rating', event.target.value)} placeholder={t('mediaDetails.ratingPlaceholder')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
               </div>
-              <input value={form.poster} onChange={(event) => updateField('poster', event.target.value)} placeholder="URL de caratula" className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
-              <textarea value={form.synopsis} onChange={(event) => updateField('synopsis', event.target.value)} rows={5} placeholder="Sinopsis" className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+              <input value={form.poster} onChange={(event) => updateField('poster', event.target.value)} placeholder={t('mediaDetails.posterUrlPlaceholder')} className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+              <textarea value={form.synopsis} onChange={(event) => updateField('synopsis', event.target.value)} rows={5} placeholder={t('mediaDetails.synopsisPlaceholder')} className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
               <div className="grid gap-3 md:grid-cols-2">
-                <input value={form.genres} onChange={(event) => updateField('genres', event.target.value)} placeholder="Generos separados por coma" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
-                <input value={form.duration} onChange={(event) => updateField('duration', event.target.value)} placeholder="Duracion" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
-                <input value={form.director} onChange={(event) => updateField('director', event.target.value)} placeholder="Director" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
-                <input value={form.cast} onChange={(event) => updateField('cast', event.target.value)} placeholder="Reparto separado por coma" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+                <input value={form.genres} onChange={(event) => updateField('genres', event.target.value)} placeholder={t('mediaDetails.genresPlaceholder')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+                <input value={form.duration} onChange={(event) => updateField('duration', event.target.value)} placeholder={t('mediaDetails.durationPlaceholder')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+                <input value={form.director} onChange={(event) => updateField('director', event.target.value)} placeholder={t('mediaDetails.directorPlaceholder')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+                <input value={form.cast} onChange={(event) => updateField('cast', event.target.value)} placeholder={t('mediaDetails.castPlaceholder')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
               </div>
               <button type="button" onClick={handleSave} disabled={saving} className="rounded-xl bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
-                {saving ? 'Guardando...' : 'Guardar manual'}
+                {saving ? t('mediaDetails.savingDots') : t('mediaDetails.saveManual')}
               </button>
             </div>
           ) : null}
@@ -259,6 +262,7 @@ function MetadataEditor({ detail, onSave, onReset }) {
 }
 
 function EpisodeModal({ detail, season, episode, progressKey, progress, nextEpisode, onClose, onPlay, onDeleted }) {
+  const { t } = useTranslation()
   const { show } = useToast()
   const markWatched = useWatchProgressStore((state) => state.markWatched)
   const markUnwatched = useWatchProgressStore((state) => state.markUnwatched)
@@ -358,35 +362,35 @@ function EpisodeModal({ detail, season, episode, progressKey, progress, nextEpis
 
   async function handleMarkWatched() {
     await markWatched(progressKey)
-    show('Marcado como visto', 'success')
+    show(t('mediaDetails.markedWatched'), 'success')
   }
 
   async function handleMarkUnwatched() {
     await markUnwatched(progressKey)
-    show('Marcado como no visto', 'info')
+    show(t('mediaDetails.markedUnwatched'), 'info')
   }
 
   async function handleTrashFile() {
-    if (!window.confirm('Mover este archivo de video a la papelera?')) return
+    if (!window.confirm(t('mediaDetails.trashFileConfirm'))) return
     const result = await window.electronAPI?.trashPath?.(filePath)
     if (!result?.ok) {
-      show(result?.error || 'No se pudo mover el archivo a la papelera.', 'error')
+      show(result?.error || t('mediaDetails.trashFileFailed'), 'error')
       return
     }
-    show('Archivo enviado a la papelera', 'success')
+    show(t('mediaDetails.fileTrashed'), 'success')
     await window.electronAPI?.libraryRescan?.()
     await onDeleted?.()
   }
 
   async function handleTrashFolder() {
     const folder = getDirectoryName(filePath)
-    if (!folder || !window.confirm(`Mover esta carpeta a la papelera?\n\n${folder}`)) return
+    if (!folder || !window.confirm(t('mediaDetails.trashFolderConfirm', { folder }))) return
     const result = await window.electronAPI?.trashPath?.(folder)
     if (!result?.ok) {
-      show(result?.error || 'No se pudo mover la carpeta a la papelera.', 'error')
+      show(result?.error || t('mediaDetails.trashFolderFailed'), 'error')
       return
     }
-    show('Carpeta enviada a la papelera', 'success')
+    show(t('mediaDetails.folderTrashed'), 'success')
     await window.electronAPI?.libraryRescan?.()
     await onDeleted?.()
   }
@@ -399,9 +403,9 @@ function EpisodeModal({ detail, season, episode, progressKey, progress, nextEpis
       >
         <div className="flex items-start justify-between gap-4 border-b border-[color:var(--border)] p-5">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.26em] text-[color:var(--accent)]">Temporada {season.number} · Episodio {episode.number}</p>
+            <p className="text-xs uppercase tracking-[0.26em] text-[color:var(--accent)]">{t('mediaDetails.seasonEpisode', { season: season.number, episode: episode.number })}</p>
             <h2 className="mt-2 text-2xl font-semibold text-[color:var(--text-primary)]">
-              {metadata?.title || episode.title || `Episodio ${episode.number}`}
+              {metadata?.title || episode.title || t('mediaDetails.episodeNumber', { number: episode.number })}
             </h2>
             <p className="mt-1 truncate text-xs text-[color:var(--text-muted)]">{filePath}</p>
           </div>
@@ -410,7 +414,7 @@ function EpisodeModal({ detail, season, episode, progressKey, progress, nextEpis
             onClick={onClose}
             className="rounded-full border border-[color:var(--border)] px-4 py-2 text-sm text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)]"
           >
-            Cerrar
+            {t('mediaDetails.close')}
           </button>
         </div>
 
@@ -421,26 +425,26 @@ function EpisodeModal({ detail, season, episode, progressKey, progress, nextEpis
                 <img src={metadata.image} alt={metadata.title || episode.title} className="aspect-video w-full object-cover" />
               ) : (
                 <div className="flex aspect-video items-center justify-center bg-[linear-gradient(135deg,var(--accent-muted),transparent)] p-6 text-center text-sm text-[color:var(--text-secondary)]">
-                  {metadataLoading ? 'Buscando imagen...' : 'Sin imagen de episodio'}
+                  {metadataLoading ? t('mediaDetails.searchingImage') : t('mediaDetails.noEpisodeImage')}
                 </div>
               )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-[color:var(--border)] bg-black/10 p-3">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Nota</p>
-                <p className="mt-2 text-lg font-semibold text-[color:var(--text-primary)]">{metadata?.rating || 'N/D'}</p>
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.rating')}</p>
+                <p className="mt-2 text-lg font-semibold text-[color:var(--text-primary)]">{metadata?.rating || t('mediaDetails.notAvailable')}</p>
               </div>
               <div className="rounded-2xl border border-[color:var(--border)] bg-black/10 p-3">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Progreso</p>
-                <p className="mt-2 text-lg font-semibold text-[color:var(--text-primary)]">{progress?.watched ? 'Visto' : `${pct}%`}</p>
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.progress')}</p>
+                <p className="mt-2 text-lg font-semibold text-[color:var(--text-primary)]">{progress?.watched ? t('mediaDetails.watched') : `${pct}%`}</p>
               </div>
               <div className="rounded-2xl border border-[color:var(--border)] bg-black/10 p-3">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Calidad</p>
-                <p className="mt-2 text-sm font-medium text-[color:var(--text-primary)]">{episode.quality || detail.quality || 'N/D'}</p>
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.quality')}</p>
+                <p className="mt-2 text-sm font-medium text-[color:var(--text-primary)]">{episode.quality || detail.quality || t('mediaDetails.notAvailable')}</p>
               </div>
               <div className="rounded-2xl border border-[color:var(--border)] bg-black/10 p-3">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Tamano</p>
+                <p className="text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.size')}</p>
                 <p className="mt-2 text-sm font-medium text-[color:var(--text-primary)]">{formatSize(episode.size)}</p>
               </div>
             </div>
@@ -448,14 +452,14 @@ function EpisodeModal({ detail, season, episode, progressKey, progress, nextEpis
 
           <div className="space-y-5">
             <section>
-              <h3 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Sinopsis del episodio</h3>
+              <h3 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.episodeSynopsis')}</h3>
               <p className="mt-3 text-sm leading-7 text-[color:var(--text-secondary)]">
-                {metadataLoading ? 'Buscando sinopsis...' : metadata?.synopsis || 'Sin sinopsis disponible para este episodio.'}
+                {metadataLoading ? t('mediaDetails.searchingSynopsis') : metadata?.synopsis || t('mediaDetails.noEpisodeSynopsis')}
               </p>
               <div className="mt-3 flex flex-wrap gap-2 text-xs text-[color:var(--text-muted)]">
-                {metadata?.airDate ? <span>Emision: {metadata.airDate}</span> : null}
-                {metadata?.runtime ? <span>Duracion: {metadata.runtime}</span> : null}
-                {metadata?.provider ? <span>Fuente: {metadata.provider}</span> : null}
+                {metadata?.airDate ? <span>{t('mediaDetails.airDate', { date: metadata.airDate })}</span> : null}
+                {metadata?.runtime ? <span>{t('mediaDetails.runtime', { runtime: metadata.runtime })}</span> : null}
+                {metadata?.provider ? <span>{t('mediaDetails.metadataSource', { source: metadata.provider })}</span> : null}
               </div>
             </section>
 
@@ -466,15 +470,15 @@ function EpisodeModal({ detail, season, episode, progressKey, progress, nextEpis
             ) : null}
 
             <section className="rounded-2xl border border-[color:var(--border)] bg-black/10 p-4">
-              <h3 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Ajustes de reproduccion</h3>
+              <h3 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.playbackSettings')}</h3>
               <div className="mt-4 grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
                 <select
                   value={subtitleId}
                   onChange={(event) => setSubtitleId(event.target.value)}
                   className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-3 py-3 text-sm text-[color:var(--text-primary)] outline-none focus:border-[color:var(--accent)]"
                 >
-                  <option value="auto">{loadingSubtitles ? 'Buscando subtitulos...' : 'Subtitulos auto'}</option>
-                  <option value="none">Sin subtitulos</option>
+                  <option value="auto">{loadingSubtitles ? t('mediaDetails.searchingSubtitles') : t('mediaDetails.autoSubtitles')}</option>
+                  <option value="none">{t('mediaDetails.noSubtitles')}</option>
                   {subtitles.map((subtitle) => (
                     <option key={subtitle.id} value={subtitle.id}>
                       {subtitle.lang ? `${subtitle.lang.toUpperCase()} - ` : ''}{subtitle.label || subtitle.fileName || subtitle.source}
@@ -494,7 +498,7 @@ function EpisodeModal({ detail, season, episode, progressKey, progress, nextEpis
                   }}
                   className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)]"
                 >
-                  Buscar subtitulos
+                  {t('mediaDetails.searchSubtitles')}
                 </button>
               </div>
             </section>
@@ -506,30 +510,30 @@ function EpisodeModal({ detail, season, episode, progressKey, progress, nextEpis
                 className="inline-flex items-center gap-2 rounded-xl bg-[color:var(--accent)] px-5 py-3 text-sm font-medium text-white transition hover:brightness-110"
               >
                 <PlayIcon />
-                {progress && !progress.watched && progress.currentTime > 0 ? `Continuar ${formatProgress(progress)}` : 'Reproducir'}
+                {progress && !progress.watched && progress.currentTime > 0 ? t('mediaDetails.continueFrom', { position: formatProgress(progress) }) : t('mediaDetails.play')}
               </button>
               <button type="button" onClick={() => window.electronAPI?.openFolder?.(getDirectoryName(filePath))} className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)]">
                 <FolderIcon />
-                Abrir carpeta
+                {t('mediaDetails.openFolder')}
               </button>
               {progress?.watched ? (
                 <button type="button" onClick={handleMarkUnwatched} className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-secondary)] transition hover:bg-[color:var(--bg-hover)]">
                   <UndoIcon />
-                  No visto
+                  {t('mediaDetails.notWatched')}
                 </button>
               ) : (
                 <button type="button" onClick={handleMarkWatched} className="inline-flex items-center gap-2 rounded-xl border border-[#1f8b58]/40 px-4 py-3 text-sm text-[#84d49c] transition hover:bg-[#1f8b58]/15">
                   <CheckIcon />
-                  Marcar visto
+                  {t('mediaDetails.markWatched')}
                 </button>
               )}
               <button type="button" onClick={handleTrashFile} className="inline-flex items-center gap-2 rounded-xl border border-[#e05555]/35 px-4 py-3 text-sm text-[#e05555] transition hover:bg-[#e05555]/10">
                 <TrashIcon />
-                Eliminar archivo
+                {t('mediaDetails.deleteFile')}
               </button>
               <button type="button" onClick={handleTrashFolder} className="inline-flex items-center gap-2 rounded-xl border border-[#e05555]/35 px-4 py-3 text-sm text-[#e05555] transition hover:bg-[#e05555]/10">
                 <TrashIcon />
-                Eliminar carpeta
+                {t('mediaDetails.deleteFolder')}
               </button>
             </div>
           </div>
@@ -543,6 +547,7 @@ function EpisodeModal({ detail, season, episode, progressKey, progress, nextEpis
 }
 
 function FileActions({ filePath, onPlay, progressKey, title, playbackMeta }) {
+  const { t } = useTranslation()
   const progress = useWatchProgressStore((state) => state.progress[progressKey])
   const markWatched = useWatchProgressStore((state) => state.markWatched)
   const markUnwatched = useWatchProgressStore((state) => state.markUnwatched)
@@ -566,7 +571,7 @@ function FileActions({ filePath, onPlay, progressKey, title, playbackMeta }) {
       setSubtitles(Array.isArray(result) ? result : [])
       setSubtitlesLoaded(true)
     } catch {
-      show('No se pudieron cargar los subtitulos.', 'error')
+      show(t('mediaDetails.couldNotLoad'), 'error')
     } finally {
       setLoadingSubtitles(false)
     }
@@ -587,12 +592,12 @@ function FileActions({ filePath, onPlay, progressKey, title, playbackMeta }) {
 
   async function handleMarkWatched() {
     await markWatched(progressKey)
-    show('Marcado como visto', 'success')
+    show(t('mediaDetails.markedWatched'), 'success')
   }
 
   async function handleMarkUnwatched() {
     await markUnwatched(progressKey)
-    show('Marcado como no visto', 'info')
+    show(t('mediaDetails.markedUnwatched'), 'info')
   }
 
   return (
@@ -603,7 +608,7 @@ function FileActions({ filePath, onPlay, progressKey, title, playbackMeta }) {
         className="inline-flex items-center gap-2 rounded-xl bg-[color:var(--accent)] px-3 py-2 text-xs font-medium text-white transition hover:brightness-110"
       >
         <PlayIcon />
-        {progress && !progress.watched && progress.currentTime > 0 ? 'Continuar' : 'Reproducir'}
+        {progress && !progress.watched && progress.currentTime > 0 ? t('cw.continue') : t('mediaDetails.play')}
       </button>
       <select
         value={subtitleId}
@@ -611,10 +616,10 @@ function FileActions({ filePath, onPlay, progressKey, title, playbackMeta }) {
         onMouseDown={() => loadSubtitles(false)}
         onChange={(event) => setSubtitleId(event.target.value)}
         className="max-w-[190px] rounded-xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-3 py-2 text-xs text-[color:var(--text-primary)] outline-none transition focus:border-[color:var(--accent)]"
-        title="Seleccion de subtitulos"
+        title={t('mediaDetails.subtitleSelection')}
       >
-        <option value="auto">{loadingSubtitles ? 'Buscando subtitulos...' : 'Subtitulos auto'}</option>
-        <option value="none">Sin subtitulos</option>
+        <option value="auto">{loadingSubtitles ? t('mediaDetails.searchingSubtitles') : t('mediaDetails.autoSubtitles')}</option>
+        <option value="none">{t('mediaDetails.noSubtitles')}</option>
         {subtitles.map((subtitle) => (
           <option key={subtitle.id} value={subtitle.id}>
             {subtitle.lang ? `${subtitle.lang.toUpperCase()} - ` : ''}{subtitle.label || subtitle.fileName || subtitle.source}
@@ -627,7 +632,7 @@ function FileActions({ filePath, onPlay, progressKey, title, playbackMeta }) {
         disabled={loadingSubtitles}
         className="rounded-xl border border-[color:var(--border)] px-3 py-2 text-xs text-[color:var(--text-secondary)] transition hover:bg-[color:var(--bg-hover)] disabled:opacity-50"
       >
-        Subs
+        {t('mediaDetails.subs')}
       </button>
       <button
         type="button"
@@ -635,7 +640,7 @@ function FileActions({ filePath, onPlay, progressKey, title, playbackMeta }) {
         className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--border)] px-3 py-2 text-xs text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)]"
       >
         <FolderIcon />
-        Carpeta
+        {t('mediaDetails.folder')}
       </button>
       {progress?.watched ? (
         <button
@@ -644,7 +649,7 @@ function FileActions({ filePath, onPlay, progressKey, title, playbackMeta }) {
           className="inline-flex items-center gap-1 rounded-xl border border-[color:var(--border)] px-3 py-2 text-xs text-[color:var(--text-secondary)] transition hover:bg-[color:var(--bg-hover)]"
         >
           <UndoIcon />
-          No visto
+          {t('mediaDetails.notWatched')}
         </button>
       ) : (
         <button
@@ -653,7 +658,7 @@ function FileActions({ filePath, onPlay, progressKey, title, playbackMeta }) {
           className="inline-flex items-center gap-1 rounded-xl border border-[#1f8b58]/40 px-3 py-2 text-xs text-[#84d49c] transition hover:bg-[#1f8b58]/15"
         >
           <CheckIcon />
-          Visto
+          {t('mediaDetails.watchedShort')}
         </button>
       )}
     </div>
@@ -661,6 +666,7 @@ function FileActions({ filePath, onPlay, progressKey, title, playbackMeta }) {
 }
 
 export default function MediaDetails() {
+  const { t } = useTranslation()
   const { mediaId } = useParams()
   const location = useLocation()
   const { show } = useToast()
@@ -693,7 +699,7 @@ export default function MediaDetails() {
         const data = await window.electronAPI?.libraryGetItem?.(mediaId)
         if (cancelled) return
         if (!data) {
-          setError('No se encontro este contenido en tu biblioteca.')
+          setError(t('mediaDetails.notFound'))
           return
         }
 
@@ -702,7 +708,7 @@ export default function MediaDetails() {
           setExpandedSeason(data.seasons[0].number)
         }
       } catch {
-        if (!cancelled) setError('No se pudo cargar la ficha local.')
+        if (!cancelled) setError(t('mediaDetails.couldNotLoad'))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -718,7 +724,7 @@ export default function MediaDetails() {
     const data = await window.electronAPI?.libraryGetItem?.(mediaId)
     if (!data) {
       setSelectedEpisode(null)
-      setError('No se encontro este contenido en tu biblioteca.')
+      setError(t('mediaDetails.notFound'))
       return
     }
     setDetail(data)
@@ -737,12 +743,13 @@ export default function MediaDetails() {
     })
 
     if (result?.ok) {
-      const subtitleLabel = result.subtitle?.lang ? ` con subtitulos ${result.subtitle.lang.toUpperCase()}` : ''
-      show((startTime > 0 ? 'Continuando en VLC' : 'Reproduciendo en VLC') + subtitleLabel, 'success')
+      const baseKey = startTime > 0 ? 'mediaDetails.resumingVlc' : 'mediaDetails.playingVlc'
+      const subPart = result.subtitle?.lang ? t('mediaDetails.withSubs', { lang: result.subtitle.lang.toUpperCase() }) : ''
+      show(t(baseKey) + subPart, 'success')
       return
     }
 
-    show(result?.error || 'No se pudo abrir VLC.', 'error')
+    show(result?.error || t('mediaDetails.cantOpenVlc'), 'error')
   }
 
   function getNextEpisode(seasonNumber, episodeNumber) {
@@ -778,32 +785,32 @@ export default function MediaDetails() {
 
     if (isFavorite) {
       removeFavorite(detail.id)
-      show('Eliminado de favoritos', 'info')
+      show(t('mediaDetails.removedFromFavorites'), 'info')
       return
     }
 
     addFavorite(detail)
-    show('Anadido a favoritos', 'success')
+    show(t('mediaDetails.addedToFavorites'), 'success')
   }
 
   async function saveMetadataOverride(data) {
     const result = await window.electronAPI?.libraryUpdateMetadataOverride?.(mediaId, data)
     if (!result?.ok) {
-      show(result?.error || 'No se pudieron guardar los datos', 'error')
+      show(result?.error || t('mediaDetails.couldNotSaveData'), 'error')
       return
     }
     setDetail(result.item)
-    show('Datos guardados', 'success')
+    show(t('mediaDetails.dataSaved'), 'success')
   }
 
   async function resetMetadataOverride() {
     const result = await window.electronAPI?.libraryClearMetadataOverride?.(mediaId)
     if (!result?.ok) {
-      show(result?.error || 'No se pudo restaurar metadata automatica', 'error')
+      show(result?.error || t('mediaDetails.couldNotRestoreMetadata'), 'error')
       return
     }
     setDetail(result.item)
-    show('Metadata automatica restaurada', 'info')
+    show(t('mediaDetails.metadataRestored'), 'info')
   }
 
   if (loading) {
@@ -811,7 +818,7 @@ export default function MediaDetails() {
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="flex items-center gap-3 text-sm text-[color:var(--text-secondary)]">
           <Spinner size="md" />
-          Cargando ficha...
+          {t('mediaDetails.loadingDetail')}
         </div>
       </div>
     )
@@ -821,14 +828,14 @@ export default function MediaDetails() {
     return (
       <EmptyState
         icon={<HeartIcon filled={false} />}
-        title="No se pudo abrir la ficha"
-        description={error || 'No hay suficiente informacion para este contenido.'}
+        title={t('mediaDetails.couldNotOpenDetail')}
+        description={error || t('mediaDetails.noInfo')}
         action={(
           <Link
             to="/home"
             className="rounded-xl bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-white"
           >
-            Volver a la biblioteca
+            {t('mediaDetails.backToLibrary')}
           </Link>
         )}
       />
@@ -839,7 +846,7 @@ export default function MediaDetails() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <Link to="/home" className="text-sm text-[color:var(--accent)] hover:underline">
-          Volver a la biblioteca
+          {t('mediaDetails.backToLibrary')}
         </Link>
         <button
           type="button"
@@ -871,7 +878,7 @@ export default function MediaDetails() {
               {detail.language ? <span>{detail.language}</span> : null}
               {detail.duration ? <span>{detail.duration}</span> : null}
               {detail.rating ? <span>IMDb {detail.rating}</span> : null}
-              <span className="uppercase text-[color:var(--accent)]">local</span>
+              <span className="uppercase text-[color:var(--accent)]">{t('mediaDetails.local')}</span>
             </div>
             {detail.genres?.length ? (
               <div className="flex flex-wrap gap-2">
@@ -889,24 +896,24 @@ export default function MediaDetails() {
 
           {detail.synopsis ? (
             <section>
-              <h2 className="mb-2 text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Sinopsis</h2>
+              <h2 className="mb-2 text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.synopsis')}</h2>
               <p className="text-sm leading-7 text-[color:var(--text-secondary)]">{detail.synopsis}</p>
             </section>
           ) : null}
 
           <section className="grid gap-4 md:grid-cols-3">
             <div>
-              <h2 className="mb-2 text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Director</h2>
-              <p className="text-sm text-[color:var(--text-primary)]">{detail.director || 'No disponible'}</p>
+              <h2 className="mb-2 text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.director')}</h2>
+              <p className="text-sm text-[color:var(--text-primary)]">{detail.director || t('mediaDetails.notAvailableShort')}</p>
             </div>
             <div>
-              <h2 className="mb-2 text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Reparto</h2>
+              <h2 className="mb-2 text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.cast')}</h2>
               <p className="text-sm text-[color:var(--text-primary)]">
-                {detail.cast?.length ? detail.cast.join(', ') : 'No disponible'}
+                {detail.cast?.length ? detail.cast.join(', ') : t('mediaDetails.notAvailableShort')}
               </p>
             </div>
             <div>
-              <h2 className="mb-2 text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Tamano</h2>
+              <h2 className="mb-2 text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.size')}</h2>
               <p className="text-sm text-[color:var(--text-primary)]">{formatSize(detail.totalSize)}</p>
             </div>
           </section>
@@ -914,24 +921,24 @@ export default function MediaDetails() {
           <section className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-card)]/35 p-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div>
-                <h2 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Estado</h2>
+                <h2 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.status')}</h2>
                 <p className="mt-1 text-sm text-[color:var(--text-secondary)]">
-                  Actual: <span className="text-[color:var(--accent)]">{STATUS_LABELS[effectiveStatus]}</span>
+                  {t('mediaDetails.current')}: <span className="text-[color:var(--accent)]">{t(`status.${effectiveStatus}`)}</span>
                 </p>
               </div>
               <select
                 value={manualStatus}
                 onChange={(event) => {
                   setStatus(mediaId, event.target.value)
-                  show('Estado actualizado', 'success')
+                  show(t('mediaDetails.statusUpdated'), 'success')
                 }}
                 className="rounded-xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-3 py-2 text-sm text-[color:var(--text-primary)] outline-none focus:border-[color:var(--accent)]"
               >
-                <option value="auto">Automatico</option>
-                <option value="pending">Pendiente</option>
-                <option value="watching">Viendo</option>
-                <option value="completed">Completada</option>
-                <option value="paused">Pausada</option>
+                <option value="auto">{t('status.auto')}</option>
+                <option value="pending">{t('status.pending')}</option>
+                <option value="watching">{t('status.watching')}</option>
+                <option value="completed">{t('status.completed')}</option>
+                <option value="paused">{t('status.paused')}</option>
               </select>
             </div>
           </section>
@@ -940,7 +947,7 @@ export default function MediaDetails() {
 
           {detail.type === 'series' ? (
             <section className="space-y-3">
-              <h2 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Temporadas</h2>
+              <h2 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.seasons')}</h2>
               {detail.seasons?.map((season) => {
                 const expanded = expandedSeason === season.number
                 const watchedCount = season.episodes.filter((ep) => {
@@ -965,15 +972,15 @@ export default function MediaDetails() {
                     >
                       <div className="flex items-center gap-3">
                         <span className={['font-medium', allWatched ? 'text-[#84d49c]' : 'text-[color:var(--text-primary)]'].join(' ')}>
-                          Temporada {season.number}
+                          {t('mediaDetails.seasonNumber', { number: season.number })}
                         </span>
                         {allWatched ? (
-                          <span className="rounded-full bg-[#1f8b58]/20 px-2 py-0.5 text-[10px] text-[#84d49c]">Completada</span>
+                          <span className="rounded-full bg-[#1f8b58]/20 px-2 py-0.5 text-[10px] text-[#84d49c]">{t('mediaDetails.completed')}</span>
                         ) : watchedCount > 0 ? (
                           <span className="rounded-full bg-[color:var(--accent-muted)] px-2 py-0.5 text-[10px] text-[color:var(--accent)]">{watchedCount}/{totalCount}</span>
                         ) : null}
                       </div>
-                      <span className="text-sm text-[color:var(--text-secondary)]">{totalCount} episodios</span>
+                      <span className="text-sm text-[color:var(--text-secondary)]">{t('mediaDetails.episodesCount', { count: totalCount })}</span>
                     </button>
 
                     {expanded ? (
@@ -998,7 +1005,7 @@ export default function MediaDetails() {
                                     E{String(episode.number).padStart(2, '0')} {episode.title}
                                   </p>
                                   {epProgress?.watched ? (
-                                    <span className="rounded-full bg-[#1f8b58]/20 px-2 py-0.5 text-[10px] text-[#84d49c]">Visto</span>
+                                    <span className="rounded-full bg-[#1f8b58]/20 px-2 py-0.5 text-[10px] text-[#84d49c]">{t('mediaDetails.watchedShort')}</span>
                                   ) : null}
                                   {epProgress && !epProgress.watched && epPct > 0 ? (
                                     <span className="rounded-full bg-[color:var(--accent-muted)] px-2 py-0.5 text-[10px] text-[color:var(--accent)]">{epPct}%</span>
@@ -1018,7 +1025,7 @@ export default function MediaDetails() {
                                 {episode.quality ? <span className="text-xs text-[color:var(--text-secondary)]">{episode.quality}</span> : null}
                                 {episode.language ? <span className="text-xs text-[color:var(--text-secondary)]">{episode.language}</span> : null}
                                 <span className="text-xs text-[color:var(--text-secondary)]">{formatSize(episode.size)}</span>
-                                <span className="rounded-xl bg-[color:var(--accent-muted)] px-3 py-2 text-xs font-medium text-[color:var(--accent)]">Detalles</span>
+                                <span className="rounded-xl bg-[color:var(--accent-muted)] px-3 py-2 text-xs font-medium text-[color:var(--accent)]">{t('mediaDetails.detailsBtn')}</span>
                               </div>
                             </button>
                           )
@@ -1031,7 +1038,7 @@ export default function MediaDetails() {
             </section>
           ) : (
             <section className="space-y-3">
-              <h2 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Archivos</h2>
+              <h2 className="text-sm uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('mediaDetails.files')}</h2>
               {detail.files?.map((file) => {
                 const fileKey = getProgressKey(detail)
                 const fileProgress = progress[fileKey]
@@ -1050,7 +1057,7 @@ export default function MediaDetails() {
                           {file.path.split('\\').pop()}
                         </p>
                         {fileProgress?.watched ? (
-                          <span className="shrink-0 rounded-full bg-[#1f8b58]/20 px-2 py-0.5 text-[10px] text-[#84d49c]">Visto</span>
+                          <span className="shrink-0 rounded-full bg-[#1f8b58]/20 px-2 py-0.5 text-[10px] text-[#84d49c]">{t('mediaDetails.watchedShort')}</span>
                         ) : null}
                         {fileProgress && !fileProgress.watched && filePct > 0 ? (
                           <span className="shrink-0 rounded-full bg-[color:var(--accent-muted)] px-2 py-0.5 text-[10px] text-[color:var(--accent)]">{filePct}%</span>

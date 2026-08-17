@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from '@/i18n'
 import Spinner from '@/components/ui/Spinner'
 import EmptyState from '@/components/ui/EmptyState'
 import { useToast } from '@/components/ui/Toast'
@@ -23,34 +24,34 @@ function formatSpeed(value) {
   return `${formatBytes(value)}/s`
 }
 
-function formatEta(seconds) {
+function formatEta(seconds, t) {
   const value = Number(seconds || 0)
-  if (!Number.isFinite(value) || value <= 0 || value >= 8640000) return 'Sin ETA'
+  if (!Number.isFinite(value) || value <= 0 || value >= 8640000) return t('downloads.noEta')
   const h = Math.floor(value / 3600)
   const m = Math.floor((value % 3600) / 60)
   if (h > 0) return `${h}h ${m}m`
   return `${m}m`
 }
 
-function stateLabel(state) {
-  const labels = {
-    downloading: 'Descargando',
-    uploading: 'Compartiendo',
-    stalledDL: 'Sin peers',
-    stalledUP: 'Compartiendo',
-    pausedDL: 'Pausado',
-    pausedUP: 'Pausado',
-    checkingDL: 'Verificando',
-    checkingUP: 'Verificando',
-    error: 'Error',
-    missingFiles: 'Faltan archivos',
-    queuedDL: 'En cola',
-    queuedUP: 'En cola',
-    metadata: 'Buscando metadata',
-    paused: 'Pausado',
-    completed: 'Completado'
+function stateLabel(state, t) {
+  const keys = {
+    downloading: 'downloads.stateDownloading',
+    uploading: 'downloads.stateUploading',
+    stalledDL: 'downloads.stateStalledDL',
+    stalledUP: 'downloads.stateStalledUP',
+    pausedDL: 'downloads.statePausedDL',
+    pausedUP: 'downloads.statePausedUP',
+    checkingDL: 'downloads.stateCheckingDL',
+    checkingUP: 'downloads.stateCheckingUP',
+    error: 'downloads.stateError',
+    missingFiles: 'downloads.stateMissingFiles',
+    queuedDL: 'downloads.stateQueuedDL',
+    queuedUP: 'downloads.stateQueuedUP',
+    metadata: 'downloads.stateMetadata',
+    paused: 'downloads.statePaused',
+    completed: 'downloads.stateCompleted'
   }
-  return labels[state] || state || 'Desconocido'
+  return keys[state] ? t(keys[state]) : (state || t('downloads.stateUnknown'))
 }
 
 function isPaused(state) {
@@ -62,16 +63,16 @@ function isComplete(torrent) {
 }
 
 const sortOptions = [
-  { value: 'downloaded', label: 'Descargado' },
-  { value: 'eta', label: 'Tiempo' },
-  { value: 'progress', label: 'Porcentaje' }
+  { value: 'downloaded', key: 'downloads.sortDownloaded' },
+  { value: 'eta', key: 'downloads.sortEta' },
+  { value: 'progress', key: 'downloads.sortProgress' }
 ]
 
 const providerTypes = [
   { value: 'rss', label: 'RSS' },
   { value: 'torznab', label: 'Torznab' },
   { value: 'json', label: 'JSON' },
-  { value: 'folder', label: 'Carpeta local' }
+  { value: 'folder', key: 'downloads.providerTypeFolder' }
 ]
 
 const providerQualityFilters = ['all', '4K', '1080p', '720p', 'HDRip']
@@ -90,6 +91,7 @@ function getSortableEta(torrent) {
 }
 
 function TorrentRow({ torrent, onAction }) {
+  const { t } = useTranslation()
   const progress = Math.max(0, Math.min(100, Math.round(Number(torrent.progress || 0) * 100)))
   const complete = isComplete(torrent)
 
@@ -103,7 +105,7 @@ function TorrentRow({ torrent, onAction }) {
             </div>
             <div className="min-w-0">
               <h3 className="truncate text-sm font-semibold text-[color:var(--text-primary)]">{torrent.name}</h3>
-              <p className="mt-1 truncate text-xs text-[color:var(--text-muted)]">{torrent.save_path || 'Ruta no disponible'}</p>
+              <p className="mt-1 truncate text-xs text-[color:var(--text-muted)]">{torrent.save_path || t('downloads.pathUnavailable')}</p>
             </div>
           </div>
 
@@ -116,9 +118,9 @@ function TorrentRow({ torrent, onAction }) {
 
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[color:var(--text-secondary)]">
             <span>{progress}%</span>
-            <span>{stateLabel(torrent.state)}</span>
+            <span>{stateLabel(torrent.state, t)}</span>
             <span>{formatSpeed(torrent.dlspeed)}</span>
-            <span>{formatEta(torrent.eta)}</span>
+            <span>{formatEta(torrent.eta, t)}</span>
             <span>{formatBytes(torrent.size)}</span>
           </div>
         </div>
@@ -126,23 +128,23 @@ function TorrentRow({ torrent, onAction }) {
         <div className="flex flex-wrap gap-2">
           {isPaused(torrent.state) ? (
             <button type="button" onClick={() => onAction('resume', torrent)} className="rounded-xl bg-[color:var(--accent)] px-3 py-2 text-xs font-medium text-white">
-              Reanudar
+              {t('downloads.resume')}
             </button>
           ) : (
             <button type="button" onClick={() => onAction('pause', torrent)} className="rounded-xl border border-[color:var(--border)] px-3 py-2 text-xs text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">
-              Pausar
+              {t('downloads.pause')}
             </button>
           )}
           <button type="button" onClick={() => onAction('open', torrent)} className="rounded-xl border border-[color:var(--border)] px-3 py-2 text-xs text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">
-            Abrir
+            {t('downloads.open')}
           </button>
           {complete ? (
             <button type="button" onClick={() => onAction('import', torrent)} className="rounded-xl border border-[#1f8b58]/40 px-3 py-2 text-xs text-[#84d49c] hover:bg-[#1f8b58]/15">
-              Importar
+              {t('downloads.import')}
             </button>
           ) : null}
           <button type="button" onClick={() => onAction('delete', torrent)} className="rounded-xl border border-[#e05555]/35 px-3 py-2 text-xs text-[#e05555] hover:bg-[#e05555]/10">
-            Eliminar
+            {t('downloads.delete')}
           </button>
         </div>
       </div>
@@ -151,6 +153,7 @@ function TorrentRow({ torrent, onAction }) {
 }
 
 function ProviderResultRow({ item, onDownload }) {
+  const { t } = useTranslation()
   return (
     <article className="rounded-2xl border border-[color:var(--border)] bg-black/10 p-3">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -161,7 +164,7 @@ function ProviderResultRow({ item, onDownload }) {
             {item.language ? <span className="rounded-full bg-black/20 px-2 py-1 text-[10px] text-[color:var(--text-secondary)]">{item.language}</span> : null}
           </div>
           <p className="mt-1 text-xs text-[color:var(--text-muted)]">
-            {item.providerName} - {item.size ? formatBytes(item.size) : 'Tamano desconocido'} - Seeders {item.seeders || 0}
+            {item.providerName} - {item.size ? formatBytes(item.size) : t('downloads.sizeUnknown')} - {t('downloads.seeders', { count: item.seeders || 0 })}
           </p>
         </div>
         <button
@@ -169,7 +172,7 @@ function ProviderResultRow({ item, onDownload }) {
           onClick={() => onDownload(item)}
           className="rounded-xl bg-[color:var(--accent)] px-4 py-2 text-xs font-medium text-white"
         >
-          Descargar
+          {t('downloads.download')}
         </button>
       </div>
     </article>
@@ -177,6 +180,7 @@ function ProviderResultRow({ item, onDownload }) {
 }
 
 export default function Downloads() {
+  const { t } = useTranslation()
   const { show } = useToast()
   const [activeEngine, setActiveEngine] = useState('webtorrent')
   const [config, setConfig] = useState({
@@ -282,7 +286,7 @@ export default function Downloads() {
     setStatus((current) => ({ ...current, checking: true }))
     const result = await window.electronAPI?.torrentPing?.()
     setStatus({ ok: Boolean(result?.ok), checking: false, error: result?.error || '', version: result?.version || '' })
-    if (showToast) show(result?.ok ? 'Motor torrent disponible' : result?.error || 'Sin conexion', result?.ok ? 'success' : 'error')
+    if (showToast) show(result?.ok ? t('downloads.engineAvailable') : result?.error || t('downloads.noConnectionShort'), result?.ok ? 'success' : 'error')
     return result
   }
 
@@ -369,52 +373,52 @@ export default function Downloads() {
     const result = await window.electronAPI?.torrentAdd?.({ magnetOrUrl, torrentFiles, savePath })
     setAdding(false)
     if (!result?.ok) {
-      show(result?.error || 'No se pudo anadir el torrent', 'error')
+      show(result?.error || t('downloads.couldNotAddTorrent'), 'error')
       return
     }
     setMagnetOrUrl('')
     setTorrentFiles([])
     if (result.matched?.type === 'series-root') {
-      show('Torrent enviado a la carpeta de series', 'success')
+      show(t('downloads.torrentToSeries'), 'success')
     } else if (result.matched) {
-      show(`Torrent enviado a ${result.matched.title}`, 'success')
+      show(t('downloads.torrentToTitle', { title: result.matched.title }), 'success')
     } else if (result.savePath) {
-      show('Torrent enviado a la carpeta seleccionada', 'success')
+      show(t('downloads.torrentToSelected'), 'success')
     } else {
-      show(activeEngine === 'webtorrent' ? 'Torrent anadido a WebTorrent' : 'Torrent enviado a qBittorrent', 'success')
+      show(activeEngine === 'webtorrent' ? t('downloads.torrentToWebtorrent') : t('downloads.torrentToQbittorrent'), 'success')
     }
     await loadTorrents()
   }
 
   async function saveProvider() {
     if (!providerDraft.name.trim()) {
-      show('Pon un nombre para la fuente', 'error')
+      show(t('downloads.sourceNameRequired'), 'error')
       return
     }
     if (!providerDraft.url.trim()) {
-      show('Pon una URL o carpeta para la fuente', 'error')
+      show(t('downloads.sourceUrlRequired'), 'error')
       return
     }
     try {
       const next = await window.electronAPI?.torrentProvidersSave?.(providerDraft)
       setProviders(Array.isArray(next) ? next : [])
       setProviderDraft({ name: '', type: 'rss', url: '', apiKey: '', enabled: true })
-      show('Fuente guardada', 'success')
+      show(t('downloads.sourceSaved'), 'success')
     } catch (error) {
-      show(error.message || 'No se pudo guardar la fuente', 'error')
+      show(error.message || t('downloads.couldNotSaveSource'), 'error')
     }
   }
 
   async function deleteProvider(provider) {
-    if (!window.confirm(`Eliminar la fuente "${provider.name}"?`)) return
+    if (!window.confirm(t('downloads.deleteSourceConfirm', { name: provider.name }))) return
     const next = await window.electronAPI?.torrentProvidersDelete?.(provider.id)
     setProviders(Array.isArray(next) ? next : [])
-    show('Fuente eliminada', 'info')
+    show(t('downloads.sourceDeleted'), 'info')
   }
 
   async function testProvider(provider) {
     const result = await window.electronAPI?.torrentProvidersTest?.(provider.id)
-    show(result?.ok ? `Fuente disponible (${result.count || 0} resultados)` : result?.error || 'La fuente no responde', result?.ok ? 'success' : 'error')
+    show(result?.ok ? t('downloads.sourceAvailable', { count: result.count || 0 }) : result?.error || t('downloads.sourceNotResponding'), result?.ok ? 'success' : 'error')
   }
 
   async function searchProviders() {
@@ -422,9 +426,9 @@ export default function Downloads() {
     try {
       const items = await window.electronAPI?.torrentProvidersSearch?.({ query: providerQuery })
       setProviderResults(Array.isArray(items) ? items : [])
-      if (!Array.isArray(items) || items.length === 0) show('Sin resultados en tus fuentes', 'info')
+      if (!Array.isArray(items) || items.length === 0) show(t('downloads.noResultsInSources'), 'info')
     } catch (error) {
-      show(error.message || 'No se pudo buscar en las fuentes', 'error')
+      show(error.message || t('downloads.couldNotSearchSources'), 'error')
     } finally {
       setProviderSearching(false)
     }
@@ -433,7 +437,7 @@ export default function Downloads() {
   async function downloadProviderResult(item) {
     const source = item.magnetUrl || item.downloadUrl || item.torrentUrl
     if (!source) {
-      show('El resultado no tiene enlace descargable', 'error')
+      show(t('downloads.noDownloadLink'), 'error')
       return
     }
 
@@ -443,7 +447,7 @@ export default function Downloads() {
       : { magnetOrUrl: source, savePath }
     const result = await window.electronAPI?.torrentAdd?.(payload)
     setAdding(false)
-    show(result?.ok ? 'Resultado enviado a descargas' : result?.error || 'No se pudo anadir el torrent', result?.ok ? 'success' : 'error')
+    show(result?.ok ? t('downloads.resultSent') : result?.error || t('downloads.couldNotAddTorrent'), result?.ok ? 'success' : 'error')
     if (result?.ok) await loadTorrents()
   }
 
@@ -452,16 +456,16 @@ export default function Downloads() {
     if (action === 'resume') await window.electronAPI?.torrentResume?.(torrent.hash)
     if (action === 'open') {
       const result = await window.electronAPI?.torrentOpenContent?.(torrent)
-      if (!result?.ok) show(result?.error || 'No se pudo abrir la carpeta', 'error')
+      if (!result?.ok) show(result?.error || t('downloads.couldNotOpenFolder'), 'error')
     }
     if (action === 'import') {
       const result = await window.electronAPI?.torrentImportContent?.(torrent)
-      show(result?.ok ? 'Contenido importado a la biblioteca' : result?.error || 'No se pudo importar', result?.ok ? 'success' : 'error')
+      show(result?.ok ? t('downloads.contentImported') : result?.error || t('downloads.couldNotImport'), result?.ok ? 'success' : 'error')
     }
     if (action === 'delete') {
-      const deleteFiles = window.confirm('Quieres borrar tambien los archivos descargados?')
+      const deleteFiles = window.confirm(t('downloads.deleteFilesConfirm'))
       const result = await window.electronAPI?.torrentDelete?.({ hash: torrent.hash, deleteFiles })
-      if (!result?.ok) show(result?.error || 'No se pudo eliminar', 'error')
+      if (!result?.ok) show(result?.error || t('downloads.couldNotDelete'), 'error')
     }
     await loadTorrents()
   }
@@ -470,32 +474,32 @@ export default function Downloads() {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">Torrents</p>
-          <h1 className="mt-2 text-4xl font-semibold text-[color:var(--text-primary)]">Descargas</h1>
+          <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">{t('downloads.eyebrow')}</p>
+          <h1 className="mt-2 text-4xl font-semibold text-[color:var(--text-primary)]">{t('downloads.title')}</h1>
           <p className="mt-2 max-w-2xl text-sm text-[color:var(--text-secondary)]">
-            Descarga con WebTorrent interno o conecta qBittorrent externo como modo avanzado.
+            {t('downloads.description')}
           </p>
         </div>
         <div className={['rounded-full px-4 py-2 text-sm', status.ok ? 'bg-[#1f8b58]/20 text-[#84d49c]' : 'bg-[#e05555]/15 text-[#e05555]'].join(' ')}>
-          {status.checking ? 'Comprobando...' : status.ok ? `Conectado ${status.version || ''}` : 'Sin conexion'}
+          {status.checking ? t('downloads.checking') : status.ok ? t('downloads.connected', { version: status.version || '' }) : t('downloads.noConnection')}
         </div>
       </header>
 
       <section className="grid gap-4 md:grid-cols-4">
         <div className="rounded-[22px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/55 p-4">
-          <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Velocidad</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('downloads.speed')}</p>
           <p className="mt-3 text-xl font-semibold text-[color:var(--text-primary)]">{formatSpeed(stats.speed)}</p>
         </div>
         <div className="rounded-[22px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/55 p-4">
-          <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Activos</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('downloads.active')}</p>
           <p className="mt-3 text-xl font-semibold text-[color:var(--text-primary)]">{stats.active}</p>
         </div>
         <div className="rounded-[22px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/55 p-4">
-          <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Completados</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('downloads.completed')}</p>
           <p className="mt-3 text-xl font-semibold text-[color:var(--text-primary)]">{stats.completed}</p>
         </div>
         <div className="rounded-[22px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/55 p-4">
-          <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Total</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('downloads.total')}</p>
           <p className="mt-3 text-xl font-semibold text-[color:var(--text-primary)]">{stats.total}</p>
         </div>
       </section>
@@ -503,8 +507,8 @@ export default function Downloads() {
       <section className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">Motor torrent</h2>
-            <p className="mt-1 text-sm text-[color:var(--text-secondary)]">Elige motor interno WebTorrent o qBittorrent externo.</p>
+            <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">{t('downloads.engine')}</h2>
+            <p className="mt-1 text-sm text-[color:var(--text-secondary)]">{t('downloads.engineDescription')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -533,91 +537,91 @@ export default function Downloads() {
             />
             <input value={config.username} onChange={(event) => setConfig((current) => ({ ...current, username: event.target.value }))} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
             <input type="password" value={config.password} onChange={(event) => setConfig((current) => ({ ...current, password: event.target.value }))} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
-            <button type="button" onClick={saveConfig} className="rounded-xl bg-[color:var(--accent)] px-4 py-3 text-sm font-medium text-white">Guardar</button>
-            <button type="button" onClick={() => testConnection(true)} className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">Probar</button>
+            <button type="button" onClick={saveConfig} className="rounded-xl bg-[color:var(--accent)] px-4 py-3 text-sm font-medium text-white">{t('downloads.save')}</button>
+            <button type="button" onClick={() => testConnection(true)} className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">{t('downloads.test')}</button>
           </div>
         ) : (
           <div className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
             <input
               value={webConfig.downloadPath || ''}
               onChange={(event) => setWebConfig((current) => ({ ...current, downloadPath: event.target.value }))}
-              placeholder="Carpeta de descargas WebTorrent"
+              placeholder={t('downloads.webtorrentPathPlaceholder')}
               className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]"
             />
-            <button type="button" onClick={saveConfig} className="rounded-xl bg-[color:var(--accent)] px-4 py-3 text-sm font-medium text-white">Guardar</button>
+            <button type="button" onClick={saveConfig} className="rounded-xl bg-[color:var(--accent)] px-4 py-3 text-sm font-medium text-white">{t('downloads.save')}</button>
           </div>
         )}
         <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
-          <label className="sr-only" htmlFor="series-download-path">Carpeta raiz de series</label>
+          <label className="sr-only" htmlFor="series-download-path">{t('downloads.seriesRootLabel')}</label>
           <input
             id="series-download-path"
             value={config.seriesDownloadPath || ''}
             onChange={(event) => setConfig((current) => ({ ...current, seriesDownloadPath: event.target.value }))}
-            placeholder="Carpeta raiz para episodios detectados"
+            placeholder={t('downloads.seriesRootPlaceholder')}
             className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]"
           />
-          <button type="button" onClick={selectSeriesFolder} className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">Carpeta series</button>
+          <button type="button" onClick={selectSeriesFolder} className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">{t('downloads.seriesFolderBtn')}</button>
         </div>
         <p className="mt-2 text-xs text-[color:var(--text-muted)]">
-          Opcional: si eliges una carpeta, los torrents que parezcan episodios podran caer ahi cuando no se encuentre una serie existente.
+          {t('downloads.seriesNote')}
         </p>
       </section>
 
       <section className="rounded-[24px] border border-[#d6a84f]/35 bg-[#d6a84f]/10 p-5">
-        <h2 className="text-lg font-semibold text-[color:var(--text-primary)]">Fuentes externas del usuario</h2>
+        <h2 className="text-lg font-semibold text-[color:var(--text-primary)]">{t('downloads.sourcesTitle')}</h2>
         <p className="mt-2 text-sm text-[color:var(--text-secondary)]">
-          MiraVault no proporciona, recomienda ni verifica fuentes de torrents. Las fuentes que anadas son tuyas y debes usarlas solo con contenido propio, libre o autorizado.
+          {t('downloads.sourcesDescription')}
         </p>
       </section>
 
       <section className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">Proveedores personalizados</h2>
-            <p className="mt-1 text-sm text-[color:var(--text-secondary)]">Anade RSS, Torznab, JSON o una carpeta local. No hay fuentes preinstaladas.</p>
+            <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">{t('downloads.providersTitle')}</h2>
+            <p className="mt-1 text-sm text-[color:var(--text-secondary)]">{t('downloads.providersDescription')}</p>
           </div>
           <button type="button" onClick={searchProviders} disabled={providerSearching || providers.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[color:var(--accent)] px-4 py-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
             {providerSearching ? <Spinner size="sm" /> : null}
-            Buscar
+            {t('downloads.search')}
           </button>
         </div>
 
         <div className="mt-4 grid gap-3 xl:grid-cols-[1fr_150px_1.5fr_1fr_auto]">
-          <input value={providerDraft.name} onChange={(event) => setProviderDraft((current) => ({ ...current, name: event.target.value }))} placeholder="Nombre de la fuente" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+          <input value={providerDraft.name} onChange={(event) => setProviderDraft((current) => ({ ...current, name: event.target.value }))} placeholder={t('downloads.providerNamePlaceholder')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
           <select value={providerDraft.type} onChange={(event) => setProviderDraft((current) => ({ ...current, type: event.target.value }))} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]">
-            {providerTypes.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+            {providerTypes.map((type) => <option key={type.value} value={type.value}>{type.key ? t(type.key) : type.label}</option>)}
           </select>
           <input
             value={providerDraft.url}
             onChange={(event) => setProviderDraft((current) => ({ ...current, url: event.target.value }))}
-            placeholder={providerDraft.type === 'folder' ? 'Carpeta local' : 'URL. Usa {query} si la fuente acepta busqueda'}
+            placeholder={providerDraft.type === 'folder' ? t('downloads.providerFolderPlaceholder') : t('downloads.providerUrlPlaceholder')}
             className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]"
           />
-          <input value={providerDraft.apiKey} onChange={(event) => setProviderDraft((current) => ({ ...current, apiKey: event.target.value }))} placeholder="API key opcional" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
-          <button type="button" onClick={saveProvider} className="rounded-xl bg-[color:var(--accent)] px-4 py-3 text-sm font-medium text-white">Guardar</button>
+          <input value={providerDraft.apiKey} onChange={(event) => setProviderDraft((current) => ({ ...current, apiKey: event.target.value }))} placeholder={t('downloads.apiKeyPlaceholder')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+          <button type="button" onClick={saveProvider} className="rounded-xl bg-[color:var(--accent)] px-4 py-3 text-sm font-medium text-white">{t('downloads.save')}</button>
         </div>
         {providerDraft.type === 'folder' ? (
-          <button type="button" onClick={selectProviderFolder} className="mt-3 rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">Seleccionar carpeta</button>
+          <button type="button" onClick={selectProviderFolder} className="mt-3 rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">{t('downloads.selectFolder')}</button>
         ) : null}
 
         <div className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
-          <input value={providerQuery} onChange={(event) => setProviderQuery(event.target.value)} placeholder="Buscar en tus fuentes configuradas" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
-          <button type="button" onClick={searchProviders} disabled={providerSearching || providers.length === 0} className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)] disabled:opacity-50">Buscar fuentes</button>
+          <input value={providerQuery} onChange={(event) => setProviderQuery(event.target.value)} placeholder={t('downloads.searchPlaceholder')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+          <button type="button" onClick={searchProviders} disabled={providerSearching || providers.length === 0} className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)] disabled:opacity-50">{t('downloads.searchSources')}</button>
         </div>
 
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <select value={providerQuality} onChange={(event) => setProviderQuality(event.target.value)} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]">
-            {providerQualityFilters.map((quality) => <option key={quality} value={quality}>{quality === 'all' ? 'Todas las calidades' : quality}</option>)}
+            {providerQualityFilters.map((quality) => <option key={quality} value={quality}>{quality === 'all' ? t('downloads.allQualities') : quality}</option>)}
           </select>
           <select value={providerLanguage} onChange={(event) => setProviderLanguage(event.target.value)} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]">
-            {providerLanguageFilters.map((language) => <option key={language} value={language}>{language === 'all' ? 'Todos los idiomas' : language}</option>)}
+            {providerLanguageFilters.map((language) => <option key={language} value={language}>{language === 'all' ? t('downloads.allLanguages') : language}</option>)}
           </select>
           <input
             type="number"
             min="0"
             value={providerMinSeeds}
             onChange={(event) => setProviderMinSeeds(event.target.value)}
-            placeholder="Seeds minimos"
+            placeholder={t('downloads.minSeedsPlaceholder')}
             className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]"
           />
           <input
@@ -626,7 +630,7 @@ export default function Downloads() {
             step="0.1"
             value={providerMaxSizeGb}
             onChange={(event) => setProviderMaxSizeGb(event.target.value)}
-            placeholder="Tamano max. GB"
+            placeholder={t('downloads.maxSizePlaceholder')}
             className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]"
           />
         </div>
@@ -640,27 +644,27 @@ export default function Downloads() {
                   <p className="mt-1 truncate text-xs text-[color:var(--text-muted)]">{provider.url}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => testProvider(provider)} className="rounded-xl border border-[color:var(--border)] px-3 py-2 text-xs text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">Probar</button>
-                  <button type="button" onClick={() => deleteProvider(provider)} className="rounded-xl border border-[#e05555]/35 px-3 py-2 text-xs text-[#e05555] hover:bg-[#e05555]/10">Eliminar</button>
+                  <button type="button" onClick={() => testProvider(provider)} className="rounded-xl border border-[color:var(--border)] px-3 py-2 text-xs text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">{t('downloads.testProvider')}</button>
+                  <button type="button" onClick={() => deleteProvider(provider)} className="rounded-xl border border-[#e05555]/35 px-3 py-2 text-xs text-[#e05555] hover:bg-[#e05555]/10">{t('downloads.deleteProvider')}</button>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <p className="mt-4 text-sm text-[color:var(--text-muted)]">No hay proveedores configurados. MiraVault no trae fuentes por defecto.</p>
+          <p className="mt-4 text-sm text-[color:var(--text-muted)]">{t('downloads.noProviders')}</p>
         )}
 
         {providerResults.length > 0 ? (
           <div className="mt-5 space-y-3">
             <h3 className="text-sm font-semibold uppercase tracking-[0.18em] text-[color:var(--text-muted)]">
-              Resultados {filteredProviderResults.length}/{providerResults.length}
+              {t('downloads.results', { shown: filteredProviderResults.length, total: providerResults.length })}
             </h3>
             {filteredProviderResults.map((item) => (
               <ProviderResultRow key={`${item.providerId}-${item.id}`} item={item} onDownload={downloadProviderResult} />
             ))}
             {filteredProviderResults.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-[color:var(--border)] px-4 py-6 text-center text-sm text-[color:var(--text-muted)]">
-                Ningun resultado cumple los filtros actuales.
+                {t('downloads.noFilterResults')}
               </p>
             ) : null}
           </div>
@@ -668,14 +672,14 @@ export default function Downloads() {
       </section>
 
       <section className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
-        <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">Anadir torrent</h2>
+        <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">{t('downloads.addTorrent')}</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={selectTorrentFiles}
             className="rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]"
           >
-            Seleccionar .torrent
+            {t('downloads.selectTorrent')}
           </button>
           {torrentFiles.length > 0 ? (
             <button
@@ -683,7 +687,7 @@ export default function Downloads() {
               onClick={() => setTorrentFiles([])}
               className="rounded-xl border border-[#e05555]/35 px-4 py-2 text-sm text-[#e05555] hover:bg-[#e05555]/10"
             >
-              Limpiar archivos
+              {t('downloads.clearFiles')}
             </button>
           ) : null}
         </div>
@@ -697,7 +701,7 @@ export default function Downloads() {
                   onClick={() => setTorrentFiles((current) => current.filter((entry) => entry !== filePath))}
                   className="shrink-0 rounded-lg px-2 py-1 text-[#e05555] hover:bg-[#e05555]/10"
                 >
-                  Quitar
+                  {t('downloads.remove')}
                 </button>
               </div>
             ))}
@@ -707,29 +711,29 @@ export default function Downloads() {
           value={magnetOrUrl}
           onChange={(event) => setMagnetOrUrl(event.target.value)}
           rows={4}
-          placeholder="Pega aqui un magnet o URL .torrent. Tambien puedes seleccionar archivos .torrent arriba."
+          placeholder={t('downloads.magnetPlaceholder')}
           className="mt-4 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]"
         />
         <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto_auto]">
           <input
             value={savePath}
             onChange={(event) => setSavePath(event.target.value)}
-            placeholder="Ruta de descarga opcional. Si esta vacia, qBittorrent usara su ruta por defecto."
+            placeholder={t('downloads.savePathPlaceholder')}
             className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]"
           />
-          <button type="button" onClick={selectFolder} className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">Carpeta</button>
+          <button type="button" onClick={selectFolder} className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">{t('downloads.folder')}</button>
           <button type="button" onClick={addTorrent} disabled={adding || (!magnetOrUrl.trim() && torrentFiles.length === 0)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[color:var(--accent)] px-5 py-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50">
             {adding ? <Spinner size="sm" /> : <DownloadIcon />}
-            Descargar
+            {t('downloads.download')}
           </button>
         </div>
       </section>
 
       <section className="space-y-3">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">Cola</h2>
+          <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">{t('downloads.queue')}</h2>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Ordenar</span>
+            <span className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('downloads.sortBy')}</span>
             {sortOptions.map((option) => (
               <button
                 key={option.value}
@@ -742,7 +746,7 @@ export default function Downloads() {
                     : 'border border-[color:var(--border)] text-[color:var(--text-secondary)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--text-primary)]'
                 ].join(' ')}
               >
-                {option.label}{sortBy === option.value ? (sortDirection === 'asc' ? ' ASC' : ' DESC') : ''}
+                {t(option.key)}{sortBy === option.value ? (sortDirection === 'asc' ? ` ${t('downloads.asc')}` : ` ${t('downloads.desc')}`) : ''}
               </button>
             ))}
           </div>
@@ -752,8 +756,8 @@ export default function Downloads() {
         ) : (
           <EmptyState
             icon={<DownloadIcon />}
-            title="No hay torrents en cola"
-            description={status.ok ? 'Pega un magnet para empezar una descarga.' : status.error || 'qBittorrent no esta conectado.'}
+            title={t('downloads.noTorrents')}
+            description={status.ok ? t('downloads.noTorrentsDescConnected') : (status.error || t('downloads.noTorrentsDescDisconnected'))}
           />
         )}
       </section>

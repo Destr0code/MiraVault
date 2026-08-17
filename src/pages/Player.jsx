@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import EmptyState from '@/components/ui/EmptyState'
 import { useToast } from '@/components/ui/Toast'
 import { formatProgress, useWatchProgressStore } from '@/store/watchProgressStore'
+import { useTranslation } from '@/i18n'
 
 function PlayIcon() {
   return (
@@ -54,6 +55,7 @@ function filePathToUrl(filePath) {
 }
 
 export default function Player() {
+  const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
   const videoRef = useRef(null)
@@ -73,7 +75,7 @@ export default function Player() {
   const playback = location.state || {}
   const filePath = playback.filePath || ''
   const progressKey = playback.progressKey || ''
-  const title = playback.title || 'Reproductor'
+  const title = playback.title || t('player.title')
   const backTo = playback.backTo || '/home'
   const nextEpisode = playback.nextEpisode || null
   const savedProgress = progressKey ? progress[progressKey] : null
@@ -178,7 +180,7 @@ export default function Player() {
     if (!loadedRef.current && startTime > 0 && startTime < videoDuration - 10) {
       video.currentTime = startTime
       loadedRef.current = true
-      show('Reanudando desde ' + formatProgress({ currentTime: startTime, duration: videoDuration }), 'info')
+      show(t('player.resumingFrom', { position: formatProgress({ currentTime: startTime, duration: videoDuration }) }), 'info')
     }
   }
 
@@ -212,7 +214,7 @@ export default function Player() {
       await video.play()
       setNeedsUserPlay(false)
     } catch {
-      show('No se pudo iniciar el audio en el reproductor interno. Prueba con VLC o reproductor externo.', 'error')
+      show(t('player.cantStartAudio'), 'error')
     }
   }
 
@@ -227,7 +229,7 @@ export default function Player() {
   async function handleEnded() {
     if (progressKey) {
       await markWatched(progressKey)
-      show('Marcado como visto', 'success')
+      show(t('player.markedWatched'), 'success')
     }
   }
 
@@ -252,14 +254,14 @@ export default function Player() {
       episode: playback.episode
     })
     if (!result?.ok) {
-      show(result?.error || 'No se pudo abrir el reproductor externo.', 'error')
+      show(result?.error || t('player.cantOpenExternal'), 'error')
     }
   }
 
   async function sendMpvCommand(action, value) {
     const result = await window.electronAPI?.playerCommandTracked?.({ action, value })
     if (!result?.ok) {
-      show(result?.error || 'No se pudo controlar VLC.', 'error')
+      show(result?.error || t('player.cantControlVlc'), 'error')
     }
     return result
   }
@@ -328,9 +330,9 @@ export default function Player() {
     return (
       <EmptyState
         icon={<PlayIcon />}
-        title="No se pudo abrir el reproductor"
-        description="Falta la ruta del archivo o la clave de progreso."
-        action={<Link to="/home" className="rounded-xl bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-white">Volver</Link>}
+        title={t('player.couldNotOpen')}
+        description={t('player.missingPath')}
+        action={<Link to="/home" className="rounded-xl bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-white">{t('player.back')}</Link>}
       />
     )
   }
@@ -338,7 +340,7 @@ export default function Player() {
   if (playMode === 'checking') {
     return (
       <div className="flex h-full w-full items-center justify-center bg-black text-sm text-white/65">
-        Preparando reproductor...
+        {t('player.preparing')}
       </div>
     )
   }
@@ -350,10 +352,10 @@ export default function Player() {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[color:var(--accent)] text-white shadow-[0_18px_45px_rgba(91,110,245,0.35)]">
             <PlayIcon />
           </div>
-          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.22em] text-white/45">VLC externo abierto</p>
+          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.22em] text-white/45">{t('player.vlcOpen')}</p>
           <h1 className="mt-3 truncate text-2xl font-semibold">{title}</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-white/55">
-            Usa los controles nativos de VLC para pantalla completa, audio, subtitulos y seek. MiraVault seguira guardando el progreso automaticamente mientras VLC este abierto.
+            {t('player.vlcDescription')}
           </p>
 
           <div className="mt-7 flex flex-wrap justify-center gap-2">
@@ -362,14 +364,14 @@ export default function Player() {
               onClick={stopMpvAndGoBack}
               className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:scale-[1.02]"
             >
-              Volver
+              {t('player.back')}
             </button>
             <button
               type="button"
               onClick={() => sendMpvCommand('togglePause')}
               className="rounded-full bg-white/10 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/15"
             >
-              Pausa / Play
+              {t('player.pausePlay')}
             </button>
             <button
               type="button"
@@ -394,11 +396,11 @@ export default function Player() {
               }}
               className="rounded-full bg-[#e05555]/90 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#e05555]"
             >
-              Cerrar VLC
+              {t('player.closeVlc')}
             </button>
           </div>
 
-          <p className="mt-5 text-xs text-white/35">Atajos VLC utiles: F pantalla completa, Space pausa, flechas seek, Ctrl+Q cerrar.</p>
+          <p className="mt-5 text-xs text-white/35">{t('player.vlcShortcuts')}</p>
         </div>
       </div>
     )
@@ -412,7 +414,7 @@ export default function Player() {
           onClick={() => navigate(backTo)}
           className="pointer-events-auto rounded-full bg-black/55 px-4 py-2 text-sm text-white transition hover:bg-white/15"
         >
-          Volver
+          {t('player.back')}
         </button>
         <p className="min-w-0 flex-1 truncate text-center text-sm font-medium text-white/80">{title}</p>
         <button
@@ -420,7 +422,7 @@ export default function Player() {
           onClick={handleExternalOpen}
           className="pointer-events-auto rounded-full bg-black/55 px-4 py-2 text-sm text-white transition hover:bg-white/15"
         >
-          Externo
+          {t('player.external')}
         </button>
       </div>
 
@@ -436,19 +438,19 @@ export default function Player() {
         onTimeUpdate={handleTimeUpdate}
         onPause={() => savePosition(true)}
         onEnded={handleEnded}
-        onError={() => show('Este formato no se puede reproducir dentro de la app. Prueba con Abrir externo.', 'error')}
+        onError={() => show(t('player.formatNotSupported'), 'error')}
       />
 
       {audioWarning ? (
         <div className="absolute left-1/2 top-6 z-30 w-[min(520px,calc(100%-32px))] -translate-x-1/2 rounded-2xl border border-[#80652c] bg-black/90 p-4 text-center text-white shadow-[0_18px_50px_rgba(0,0,0,0.45)]">
-          <p className="text-sm font-semibold">Este archivo parece no tener audio compatible con el reproductor interno.</p>
-          <p className="mt-1 text-xs text-white/60">Abre con VLC para reproducir pistas AC3, EAC3, DTS u otros codecs de MKV.</p>
+          <p className="text-sm font-semibold">{t('player.internalNoAudio')}</p>
+          <p className="mt-1 text-xs text-white/60">{t('player.openWithVlcNote')}</p>
           <button
             type="button"
             onClick={handleExternalOpen}
             className="mt-3 rounded-full bg-white px-4 py-2 text-xs font-semibold text-black transition hover:scale-[1.02]"
           >
-            Abrir con VLC
+            {t('player.openWithVlc')}
           </button>
         </div>
       ) : null}
@@ -461,24 +463,24 @@ export default function Player() {
             className="inline-flex items-center gap-3 rounded-full bg-white px-6 py-3 text-sm font-semibold text-black shadow-[0_18px_50px_rgba(0,0,0,0.45)] transition hover:scale-[1.02]"
           >
             <PlayIcon />
-            Reproducir con sonido
+            {t('player.playWithSound')}
           </button>
         </div>
       ) : null}
 
       {showNextEpisode ? (
         <div className="absolute bottom-16 right-6 z-20 max-w-[300px] rounded-2xl border border-white/15 bg-black/85 p-4 text-white shadow-[0_18px_50px_rgba(0,0,0,0.45)] backdrop-blur">
-          <p className="text-xs uppercase tracking-[0.18em] text-white/55">Siguiente episodio</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-white/55">{t('player.nextEpisode')}</p>
           <p className="mt-2 line-clamp-2 text-sm font-medium">{nextEpisode.title}</p>
           <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="text-xs text-white/60">{secondsLeft}s restantes</span>
+            <span className="text-xs text-white/60">{t('player.secondsLeft', { seconds: secondsLeft })}</span>
             <button
               type="button"
               onClick={handleNextEpisode}
               className="inline-flex items-center gap-2 rounded-xl bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-white transition hover:brightness-110"
             >
               <PlayIcon />
-              Pasar
+              {t('player.skip')}
             </button>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useTranslation } from '@/i18n'
 
 function SectionLabel({ children }) {
   return (
@@ -67,14 +68,15 @@ function GearIcon() {
 }
 
 const catalogItems = [
-  { to: '/home', label: 'Inicio', icon: GridIcon },
-  { to: '/library', label: 'Biblioteca', icon: FilmIcon },
+  { to: '/home', labelKey: 'nav.home', icon: GridIcon },
+  { to: '/library', labelKey: 'nav.library', icon: FilmIcon },
   { to: '/iptv', label: 'IPTV', icon: SignalIcon },
-  { to: '/downloads', label: 'Torrents', icon: DownloadIcon },
-  { to: '/folders', label: 'Carpetas', icon: FolderIcon }
+  { to: '/downloads', labelKey: 'nav.torrents', icon: DownloadIcon },
+  { to: '/folders', labelKey: 'nav.folders', icon: FolderIcon }
 ]
 
 function SidebarItem({ item, pathname }) {
+  const { t } = useTranslation()
   const active = pathname === item.to
   const Icon = item.icon
 
@@ -91,20 +93,21 @@ function SidebarItem({ item, pathname }) {
       <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[color:var(--bg-card)] text-current">
         <Icon />
       </span>
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      <span className="min-w-0 flex-1 truncate">{item.label ?? t(item.labelKey)}</span>
     </Link>
   )
 }
 
 export default function Sidebar() {
   const location = useLocation()
+  const { t } = useTranslation()
 
   return (
     <aside className="flex w-[220px] flex-col overflow-hidden border-r border-[color:var(--border)] bg-[color:var(--bg-secondary)]">
       <div className="flex-1 overflow-y-auto py-5 [scrollbar-color:var(--scrollbar)_transparent] [scrollbar-width:thin]">
         <div className="space-y-6">
           <section className="space-y-2">
-            <SectionLabel>Catalogo</SectionLabel>
+            <SectionLabel>{t('nav.catalog')}</SectionLabel>
             <div>
               {catalogItems.map((item) => (
                 <SidebarItem
@@ -131,7 +134,7 @@ export default function Sidebar() {
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[color:var(--bg-card)]">
             <GearIcon />
           </span>
-          Configuracion
+          {t('nav.settings')}
         </Link>
       </div>
     </aside>

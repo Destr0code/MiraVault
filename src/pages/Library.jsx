@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import MediaCard from '@/components/catalog/MediaCard'
 import Spinner from '@/components/ui/Spinner'
+import { useTranslation } from '@/i18n'
 
 function isLibraryMedia(item) {
   return item?.type === 'movie' || item?.type === 'series'
@@ -17,6 +18,7 @@ function sortLibrary(items) {
 export default function Library() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const { t } = useTranslation()
 
   const loadLibrary = useCallback(async () => {
     setLoading(true)
@@ -34,19 +36,19 @@ export default function Library() {
   }, [loadLibrary])
 
   const title = useMemo(() => {
-    if (loading) return 'Cargando biblioteca...'
-    if (items.length === 1) return '1 titulo'
-    return `${items.length} titulos`
-  }, [items.length, loading])
+    if (loading) return t('library.loading')
+    if (items.length === 1) return t('library.oneTitle')
+    return t('library.titlesCount', { count: items.length })
+  }, [items.length, loading, t])
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">Biblioteca</p>
-          <h1 className="mt-3 text-4xl font-semibold text-[color:var(--text-primary)]">Mis series y peliculas</h1>
+          <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">{t('library.eyebrow')}</p>
+          <h1 className="mt-3 text-4xl font-semibold text-[color:var(--text-primary)]">{t('library.title')}</h1>
           <p className="mt-2 text-sm text-[color:var(--text-secondary)]">
-            Solo contenido local detectado en tu biblioteca.
+            {t('library.description')}
           </p>
         </div>
         <div className="rounded-full border border-[color:var(--border)] bg-[color:var(--accent-muted)] px-4 py-2 text-sm text-[color:var(--accent)]">
@@ -57,7 +59,7 @@ export default function Library() {
       {loading ? (
         <div className="flex h-48 items-center justify-center gap-3 text-sm text-[color:var(--text-secondary)]">
           <Spinner size="md" />
-          Cargando tarjetas...
+          {t('library.loadingCards')}
         </div>
       ) : items.length > 0 ? (
         <section className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] content-start gap-4">
@@ -69,7 +71,7 @@ export default function Library() {
         </section>
       ) : (
         <div className="rounded-[24px] border border-dashed border-[color:var(--border)] bg-black/10 px-6 py-12 text-center text-sm text-[color:var(--text-secondary)]">
-          No hay series o peliculas en la biblioteca.
+          {t('library.empty')}
         </div>
       )}
     </div>

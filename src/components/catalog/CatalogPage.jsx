@@ -6,6 +6,7 @@ import Spinner from '@/components/ui/Spinner'
 import { useWatchProgressStore } from '@/store/watchProgressStore'
 import { useLibraryStatusStore } from '@/store/libraryStatusStore'
 import { getEffectiveStatus } from '@/utils/libraryProgress'
+import { useTranslation } from '@/i18n'
 
 function filterItems(items, filters, progress, statuses) {
   return items.filter((item) => {
@@ -24,6 +25,7 @@ export default function CatalogPage({
   initialType = 'all'
 }) {
   const { items, loading, error, hasMore, fetchLatest, search, loadMore } = useCatalog()
+  const { t } = useTranslation()
   const progress = useWatchProgressStore((state) => state.progress)
   const statuses = useLibraryStatusStore((state) => state.statuses)
   const [filters, setFilters] = useState({
@@ -97,7 +99,7 @@ export default function CatalogPage({
             <p className="mt-2 max-w-2xl text-sm text-[color:var(--text-secondary)]">{description}</p>
           </div>
           <div className="rounded-full border border-[color:var(--border)] bg-[color:var(--accent-muted)] px-4 py-2 text-sm text-[color:var(--accent)]">
-            {visibleItems.length} resultados
+            {t('catalog.results', { count: visibleItems.length })}
           </div>
         </div>
       </header>
@@ -118,10 +120,10 @@ export default function CatalogPage({
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">
-            {title === 'Inicio' ? 'Novedades' : title}
+            {initialType === 'all' ? t('catalog.newArrivals') : title}
           </h2>
           {loading ? (
-            <span className="text-sm text-[color:var(--text-secondary)]">Actualizando catalogo...</span>
+            <span className="text-sm text-[color:var(--text-secondary)]">{t('catalog.updating')}</span>
           ) : null}
         </div>
 
@@ -135,7 +137,7 @@ export default function CatalogPage({
           </div>
         ) : (
           <div className="rounded-[24px] border border-dashed border-[color:var(--border)] bg-black/10 px-6 py-12 text-center text-sm text-[color:var(--text-secondary)]">
-            {loading ? 'Buscando contenido...' : 'No hay resultados para los filtros actuales.'}
+            {loading ? t('catalog.searching') : t('catalog.noResults')}
           </div>
         )}
 
@@ -144,11 +146,11 @@ export default function CatalogPage({
             loading ? (
               <div className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">
                 <Spinner size="sm" />
-                Cargando mas resultados
+                {t('catalog.loadingMore')}
               </div>
             ) : (
               <div className="flex justify-center text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">
-                Sigue bajando para cargar mas
+                {t('catalog.scrollForMore')}
               </div>
             )
           ) : null}

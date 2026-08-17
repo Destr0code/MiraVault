@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useWatchProgressStore, getProgressKey, progressPercent, formatProgress } from '@/store/watchProgressStore'
 import { useLibraryStatusStore } from '@/store/libraryStatusStore'
-import { getEffectiveStatus, STATUS_LABELS } from '@/utils/libraryProgress'
+import { getEffectiveStatus } from '@/utils/libraryProgress'
+import { useTranslation } from '@/i18n'
 
 const languageTones = {
   ESP: 'bg-[#1d7a46]',
@@ -40,6 +41,7 @@ function PosterFallback({ item }) {
 
 export default function MediaCard({ item, overlay = null }) {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const [imageError, setImageError] = useState(false)
   const allProgress = useWatchProgressStore((state) => state.progress)
   const statuses = useLibraryStatusStore((state) => state.statuses)
@@ -94,13 +96,13 @@ export default function MediaCard({ item, overlay = null }) {
 
           {progress?.watched ? (
             <span className="absolute bottom-2 left-2 rounded-full bg-[#1f8b58]/90 px-2 py-0.5 text-[10px] font-semibold text-white">
-              Visto
+              {t('common.watched')}
             </span>
           ) : null}
 
           {!progress?.watched && status !== 'pending' ? (
             <span className="absolute bottom-2 right-2 rounded-full bg-black/80 px-2 py-0.5 text-[10px] font-semibold text-white">
-              {STATUS_LABELS[status]}
+              {t(`status.${status}`)}
             </span>
           ) : null}
 
@@ -122,7 +124,7 @@ export default function MediaCard({ item, overlay = null }) {
         <div className="space-y-1 p-3">
           <h3 className="truncate text-sm font-medium text-[color:var(--text-primary)]">{item.title}</h3>
           <div className="flex items-center justify-between gap-2 text-xs text-[color:var(--text-secondary)]">
-            <span>{item.year || 'Sin fecha'}</span>
+            <span>{item.year || t('common.noDate')}</span>
             {item.rating ? (
               <span className="flex items-center gap-1">
                 <StarIcon />

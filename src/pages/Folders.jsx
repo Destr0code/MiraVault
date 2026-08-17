@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useToast } from '@/components/ui/Toast'
 import EmptyState from '@/components/ui/EmptyState'
+import { useTranslation } from '@/i18n'
 
 function FolderIcon() {
   return (
@@ -11,12 +12,15 @@ function FolderIcon() {
 }
 
 export default function Folders() {
+  const { t } = useTranslation()
   const [sources, setSources] = useState([])
   const [busy, setBusy] = useState(false)
   const [busyLabel, setBusyLabel] = useState('')
   const [seriesRoot, setSeriesRoot] = useState('')
   const [organizePreview, setOrganizePreview] = useState(null)
   const { show } = useToast()
+
+  const actionLabelKeys = { move: 'folders.actMove', moved: 'folders.actMoved', cleanup: 'folders.actDelete', cleaned: 'folders.actCleaned', warning: 'folders.actWarning', incomplete: 'folders.actIncomplete', missing: 'folders.actMissing', skipped: 'folders.actOk', unrecognized: 'folders.actUnrecognized' }
 
   async function loadSources() {
     const data = await window.electronAPI?.libraryGetSources?.()
@@ -59,21 +63,21 @@ export default function Folders() {
 
     await runAction(async () => {
       await window.electronAPI?.libraryImportPaths?.([selected])
-      show('Carpeta anadida a la biblioteca', 'success')
+      show(t('folders.folderAdded'), 'success')
     })
   }
 
   async function handleRemove(sourcePath) {
     await runAction(async () => {
       await window.electronAPI?.libraryRemoveSource?.(sourcePath)
-      show('Carpeta eliminada', 'info')
+      show(t('folders.folderRemoved'), 'info')
     })
   }
 
   async function handleRescan() {
     await runAction(async () => {
       await window.electronAPI?.libraryRescan?.()
-      show('Carpetas reescaneadas', 'info')
+      show(t('folders.rescanned'), 'info')
     })
   }
 
@@ -88,59 +92,59 @@ export default function Folders() {
 
   async function handlePreviewSeries() {
     if (!seriesRoot.trim()) {
-      show('Elige primero la carpeta que quieres ordenar', 'error')
+      show(t('folders.chooseFolderFirst'), 'error')
       return
     }
 
-    setBusyLabel('Analizando carpeta...')
+    setBusyLabel(t('folders.analyzingFolder'))
     try {
       await runAction(async () => {
         await new Promise((resolve) => window.requestAnimationFrame(resolve))
         const result = await withTimeout(
           window.electronAPI?.libraryPreviewOrganizeSeriesFolder?.(seriesRoot),
           70000,
-          'El analisis esta tardando demasiado. Si es una unidad externa, revisa que este activa y prueba con una subcarpeta mas concreta.'
+          t('folders.analyzeTimeout')
         )
         if (!result?.ok) {
-          show(result?.error || 'No se pudo analizar la carpeta de series', 'error')
+          show(result?.error || t('folders.analyzeFailed'), 'error')
           return
         }
         setOrganizePreview(result)
-        const warningText = result.warnings ? `, ${result.warnings} avisos` : ''
-        show(`Analisis listo: ${result.moved} por mover, ${result.cleaned || 0} a limpiar${warningText}, ${result.unrecognized} sin detectar`, 'info')
+        const warningText = result.warnings ? t('folders.warningsPart', { count: result.warnings }) : ''
+        show(t('folders.analysisDone', { moved: result.moved, cleaned: result.cleaned || 0, warnings: warningText, unrecognized: result.unrecognized }), 'info')
       })
     } catch (error) {
-      show(error.message || 'No se pudo analizar la carpeta de series', 'error')
+      show(error.message || t('folders.analyzeFailed'), 'error')
     }
   }
 
   async function handleOrganizeSeries() {
     if (!seriesRoot.trim()) {
-      show('Elige primero la carpeta que quieres ordenar', 'error')
+      show(t('folders.chooseFolderFirst'), 'error')
       return
     }
-    if (!organizePreview && !window.confirm('No has hecho vista previa. Quieres ordenar igualmente?')) return
+    if (!organizePreview && !window.confirm(t('folders.confirmOrganize'))) return
 
-    setBusyLabel('Ordenando carpeta...')
+    setBusyLabel(t('folders.organizingFolder'))
     try {
       await runAction(async () => {
         await new Promise((resolve) => window.requestAnimationFrame(resolve))
         const result = await withTimeout(
           window.electronAPI?.libraryOrganizeSeriesFolder?.(seriesRoot),
           180000,
-          'La ordenacion esta tardando demasiado. Si la carpeta esta en una unidad externa, espera a que termine de responder y prueba de nuevo.'
+          t('folders.organizeTimeout')
         )
         if (!result?.ok) {
-          show(result?.error || 'No se pudo ordenar la carpeta de series', 'error')
+          show(result?.error || t('folders.organizeFailed'), 'error')
           return
         }
         setOrganizePreview(result)
-        const warningText = result.warnings ? `, ${result.warnings} avisos` : ''
-        show(`Series ordenadas: ${result.moved} movidos, ${result.cleaned || 0} limpiados${warningText}, ${result.unrecognized} sin detectar`, 'success')
+        const warningText = result.warnings ? t('folders.warningsPart', { count: result.warnings }) : ''
+        show(t('folders.organizeDone', { moved: result.moved, cleaned: result.cleaned || 0, warnings: warningText, unrecognized: result.unrecognized }), 'success')
         window.electronAPI?.libraryRescan?.().then(loadSources).catch(() => {})
       })
     } catch (error) {
-      show(error.message || 'No se pudo ordenar la carpeta de series', 'error')
+      show(error.message || t('folders.organizeFailed'), 'error')
     }
   }
 
@@ -162,13 +166,12 @@ export default function Folders() {
   return (
     <div className="space-y-6">
       <header className="space-y-3">
-        <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">Biblioteca</p>
+        <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">{t('library.eyebrow')}</p>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-4xl font-semibold text-[color:var(--text-primary)]">Carpetas monitorizadas</h1>
+            <h1 className="text-4xl font-semibold text-[color:var(--text-primary)]">{t('folders.title')}</h1>
             <p className="mt-2 max-w-3xl text-sm text-[color:var(--text-secondary)]">
-              Usa esta lista para conservar rutas fijas dentro de tu biblioteca. Cuando reescaneas, MiraVault
-              recorre estas carpetas y vuelve a detectar peliculas, series, episodios y libros.
+              {t('folders.description')}
             </p>
           </div>
 
@@ -179,7 +182,7 @@ export default function Folders() {
               disabled={busy}
               className="rounded-xl bg-[color:var(--accent)] px-5 py-3 text-sm font-medium text-white transition hover:brightness-110 disabled:opacity-60"
             >
-              Anadir carpeta
+              {t('folders.addFolder')}
             </button>
             <button
               type="button"
@@ -187,7 +190,7 @@ export default function Folders() {
               disabled={busy}
               className="rounded-xl border border-[color:var(--border)] px-5 py-3 text-sm text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)] disabled:opacity-60"
             >
-              Reescaneo manual
+              {t('folders.rescan')}
             </button>
           </div>
         </div>
@@ -196,9 +199,9 @@ export default function Folders() {
       <section className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">Organizar series</h2>
+            <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">{t('folders.organizeSeries')}</h2>
             <p className="mt-1 text-sm text-[color:var(--text-secondary)]">
-              Elige manualmente la carpeta que quieres ordenar. MiraVault no usa una ruta por defecto para evitar mover archivos donde no toca.
+              {t('folders.organizeDescription')}
             </p>
             <input
               value={seriesRoot}
@@ -206,7 +209,7 @@ export default function Folders() {
                 setSeriesRoot(event.target.value)
                 setOrganizePreview(null)
               }}
-              placeholder="Selecciona una carpeta de series para ordenar"
+              placeholder={t('folders.selectSeriesPlaceholder')}
               className="mt-4 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]"
             />
           </div>
@@ -217,7 +220,7 @@ export default function Folders() {
               disabled={busy}
               className="rounded-xl border border-[color:var(--border)] px-5 py-3 text-sm text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)] disabled:opacity-60"
             >
-              Cambiar carpeta
+              {t('folders.changeFolder')}
             </button>
             <button
               type="button"
@@ -225,7 +228,7 @@ export default function Folders() {
               disabled={busy || !seriesRoot.trim()}
               className="rounded-xl border border-[color:var(--accent)] px-5 py-3 text-sm text-[color:var(--accent)] transition hover:bg-[color:var(--accent-muted)] disabled:opacity-60"
             >
-              {busy ? 'Analizando...' : 'Vista previa'}
+              {busy ? t('folders.analyzing') : t('folders.preview')}
             </button>
             <button
               type="button"
@@ -233,7 +236,7 @@ export default function Folders() {
               disabled={busy || !seriesRoot.trim()}
               className="rounded-xl bg-[color:var(--accent)] px-5 py-3 text-sm font-medium text-white transition hover:brightness-110 disabled:opacity-60"
             >
-              {busy ? 'Ordenando...' : 'Ordenar ahora'}
+              {busy ? t('folders.organizing') : t('folders.organizeNow')}
             </button>
           </div>
         </div>
@@ -248,13 +251,13 @@ export default function Folders() {
           <div className="mt-5 space-y-4 rounded-[22px] border border-[color:var(--border)] bg-black/10 p-4">
             <div className="grid gap-3 md:grid-cols-7">
               {[
-                ['Escaneados', organizePreview.scanned],
-                [organizePreview.applied ? 'Movidos' : 'Por mover', organizePreview.moved],
-                [organizePreview.applied ? 'Limpiados' : 'A limpiar', organizePreview.cleaned],
-                ['Ya correctos', organizePreview.skipped],
-                ['Duplicados', organizePreview.duplicates],
-                ['Avisos', organizePreview.warnings],
-                ['Sin detectar', organizePreview.unrecognized]
+                [t('folders.scanned'), organizePreview.scanned],
+                [organizePreview.applied ? t('folders.moved') : t('folders.toMove'), organizePreview.moved],
+                [organizePreview.applied ? t('folders.cleaned') : t('folders.toClean'), organizePreview.cleaned],
+                [t('folders.alreadyCorrect'), organizePreview.skipped],
+                [t('folders.duplicates'), organizePreview.duplicates],
+                [t('folders.warnings'), organizePreview.warnings],
+                [t('folders.unrecognized'), organizePreview.unrecognized]
               ].map(([label, value]) => (
                 <div key={label} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)]/60 p-3">
                   <p className="text-xs uppercase tracking-[0.16em] text-[color:var(--text-muted)]">{label}</p>
@@ -279,11 +282,11 @@ export default function Folders() {
                       item.action === 'incomplete' || item.action === 'missing' ? 'bg-[#f3cf63]/15 text-[#f3cf63]' : '',
                       item.action === 'unrecognized' || item.action === 'error' ? 'bg-[#e05555]/15 text-[#e05555]' : ''
                     ].join(' ')}>
-                      {item.action === 'move' ? 'Mover' : item.action === 'moved' ? 'Movido' : item.action === 'cleanup' ? 'Eliminar' : item.action === 'cleaned' ? 'Limpiado' : item.action === 'warning' ? 'Aviso' : item.action === 'incomplete' ? 'Incompleto' : item.action === 'missing' ? 'Ya no existe' : item.action === 'skipped' ? 'OK' : item.action === 'unrecognized' ? 'Sin detectar' : item.action}
+                      {actionLabelKeys[item.action] ? t(actionLabelKeys[item.action]) : item.action}
                     </span>
                     {item.duplicateRole ? (
                       <span className={['rounded-full px-2 py-1', item.duplicateRole === 'best' ? 'bg-[#4caf6e]/15 text-[#84d49c]' : 'bg-[#f3cf63]/15 text-[#f3cf63]'].join(' ')}>
-                        {item.duplicateRole === 'best' ? 'Mejor version' : 'Duplicado'}
+                        {item.duplicateRole === 'best' ? t('folders.bestVersion') : t('folders.duplicate')}
                       </span>
                     ) : null}
                     {item.quality ? <span className="text-[color:var(--text-muted)]">{item.quality}</span> : null}
@@ -301,23 +304,23 @@ export default function Folders() {
               ))}
             </div>
             {visiblePreviewItems.length > 80 ? (
-              <p className="text-xs text-[color:var(--text-muted)]">Mostrando 80 de {visiblePreviewItems.length} cambios.</p>
+              <p className="text-xs text-[color:var(--text-muted)]">{t('folders.showingChanges', { count: visiblePreviewItems.length })}</p>
             ) : null}
             {organizePreview.omittedItems > 0 ? (
               <p className="text-xs text-[color:var(--text-muted)]">
-                Hay {organizePreview.omittedItems} cambios adicionales ocultos para mantener la app fluida.
+                {t('folders.hiddenChanges', { count: organizePreview.omittedItems })}
               </p>
             ) : null}
             {organizePreview.truncated ? (
               <p className="rounded-2xl border border-[#f3cf63]/30 bg-[#f3cf63]/10 p-3 text-xs text-[#f3cf63]">
                 {organizePreview.timedOut
-                  ? 'El analisis se ha cortado por tiempo para evitar bloqueos. Usa una carpeta mas concreta o divide el ordenado por tandas.'
-                  : 'La carpeta es muy grande y el analisis se ha limitado para evitar bloqueos. Ordena por tandas si faltan archivos.'}
+                  ? t('folders.truncatedTimeout')
+                  : t('folders.truncatedLarge')}
               </p>
             ) : null}
             {visiblePreviewItems.length === 0 ? (
               <p className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)]/45 p-4 text-sm text-[color:var(--text-secondary)]">
-                No hay cambios pendientes. Todo lo util ya esta ordenado.
+                {t('folders.noPending')}
               </p>
             ) : null}
 
@@ -338,7 +341,7 @@ export default function Folders() {
                     <FolderIcon />
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm text-[color:var(--text-muted)]">Fuente</p>
+                    <p className="truncate text-sm text-[color:var(--text-muted)]">{t('folders.source')}</p>
                     <p className="truncate text-lg font-medium text-[color:var(--text-primary)]">{source.path}</p>
                   </div>
                 </div>
@@ -349,14 +352,14 @@ export default function Folders() {
                     onClick={() => window.electronAPI?.openFolder?.(source.path)}
                     className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)]"
                   >
-                    Abrir
+                    {t('common.open')}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRemove(source.path)}
                     className="rounded-xl border border-[#7a2f36] px-4 py-3 text-sm text-[#ffccd2] transition hover:bg-[#45171d]/60"
                   >
-                    Quitar
+                    {t('common.remove')}
                   </button>
                 </div>
               </div>
@@ -365,15 +368,15 @@ export default function Folders() {
         ) : (
           <EmptyState
             icon={<FolderIcon />}
-            title="No hay carpetas monitorizadas"
-            description="Puedes trabajar solo importando archivos sueltos, o guardar aqui carpetas para futuros reescaneos."
+            title={t('folders.emptyTitle')}
+            description={t('folders.emptyDescription')}
             action={(
               <button
                 type="button"
                 onClick={handleAddFolder}
                 className="rounded-xl bg-[color:var(--accent)] px-4 py-2 text-sm font-medium text-white"
               >
-                Anadir primera carpeta
+                {t('folders.addFirstFolder')}
               </button>
             )}
           />

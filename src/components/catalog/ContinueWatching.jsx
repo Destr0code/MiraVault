@@ -4,6 +4,7 @@ import { useWatchProgressStore, progressPercent } from '@/store/watchProgressSto
 import { getItemProgressSummary, getNextUnwatchedEpisode } from '@/utils/libraryProgress'
 import Spinner from '@/components/ui/Spinner'
 import { useToast } from '@/components/ui/Toast'
+import { useTranslation } from '@/i18n'
 
 function PlayIcon() {
   return (
@@ -28,6 +29,7 @@ export default function ContinueWatching() {
   const [loading, setLoading] = useState(true)
   const navigate = useNavigate()
   const { show } = useToast()
+  const { t } = useTranslation()
 
   useEffect(() => {
     let mounted = true
@@ -61,7 +63,7 @@ export default function ContinueWatching() {
           key: summary.current.key,
           mediaId: item.id,
           label,
-          subtitle: isEpisode ? summary.current.episode.title : 'Continuar reproduccion',
+          subtitle: isEpisode ? summary.current.episode.title : t('cw.continuePlayback'),
           type: 'continue',
           progress: summary.current.progress,
           pct: progressPercent(summary.current.progress),
@@ -107,11 +109,11 @@ export default function ContinueWatching() {
   if (loading) {
     return (
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">Seguir viendo</h2>
+        <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">{t('cw.title')}</h2>
         <div className="flex items-center justify-center py-12">
           <div className="flex items-center gap-3 text-sm text-[color:var(--text-secondary)]">
             <Spinner size="sm" />
-            Cargando...
+            {t('common.loading')}
           </div>
         </div>
       </section>
@@ -132,19 +134,19 @@ export default function ContinueWatching() {
     })
 
     if (result?.ok) {
-      const subtitleLabel = result.subtitle?.lang ? ` con subtitulos ${result.subtitle.lang.toUpperCase()}` : ''
-      show((entry.type === 'continue' ? 'Continuando en VLC' : 'Reproduciendo en VLC') + subtitleLabel, 'success')
+      const subtitleLabel = result.subtitle?.lang ? t('cw.withSubs', { lang: result.subtitle.lang.toUpperCase() }) : ''
+      show((entry.type === 'continue' ? t('cw.resumingVlc') : t('cw.playingVlc')) + subtitleLabel, 'success')
       return
     }
 
-    show(result?.error || 'No se pudo abrir VLC.', 'error')
+    show(result?.error || t('cw.cantOpenVlc'), 'error')
   }
 
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">Seguir viendo</h2>
-        <span className="text-xs text-[color:var(--text-muted)]">{continueItems.length} pendientes</span>
+        <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">{t('cw.title')}</h2>
+        <span className="text-xs text-[color:var(--text-muted)]">{t('cw.pending', { count: continueItems.length })}</span>
       </div>
 
       <div className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
@@ -161,7 +163,7 @@ export default function ContinueWatching() {
               <div className="flex items-center gap-2">
                 <p className="truncate text-sm font-medium text-[color:var(--text-primary)]">{entry.label}</p>
                 <span className="shrink-0 rounded-full bg-[color:var(--accent-muted)] px-2 py-0.5 text-[10px] text-[color:var(--accent)]">
-                  {entry.type === 'continue' ? 'En curso' : 'Siguiente'}
+                  {entry.type === 'continue' ? t('cw.inProgress') : t('cw.next')}
                 </span>
               </div>
               <p className="mt-1 truncate text-xs text-[color:var(--text-muted)]">{entry.subtitle}</p>
@@ -178,7 +180,7 @@ export default function ContinueWatching() {
               <span className="text-xs text-[color:var(--text-secondary)]">
                 {entry.type === 'continue'
                   ? `${formatTimeShort(entry.progress.currentTime)}${entry.pct > 0 ? ` · ${entry.pct}%` : ''}`
-                  : `${entry.pct}% completado`}
+                  : t('cw.percentCompleted', { pct: entry.pct })}
               </span>
               <button
                 type="button"
@@ -186,7 +188,7 @@ export default function ContinueWatching() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[color:var(--accent)] px-3 py-1.5 text-xs font-medium text-white transition hover:brightness-110"
               >
                 <PlayIcon />
-                {entry.type === 'continue' ? 'Continuar' : 'Ver'}
+                {entry.type === 'continue' ? t('cw.continue') : t('cw.watch')}
               </button>
             </div>
           </article>

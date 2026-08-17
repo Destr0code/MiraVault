@@ -1,33 +1,5 @@
 import { useEffect, useState } from 'react'
-
-const typeOptions = [
-  { value: 'all', label: 'Todos' },
-  { value: 'movie', label: 'Peliculas' },
-  { value: 'series', label: 'Series' },
-  { value: 'book', label: 'Libros' }
-]
-
-const qualityOptions = [
-  { value: 'all', label: 'Todos' },
-  { value: '4K', label: '4K' },
-  { value: '1080p', label: '1080p' },
-  { value: '720p', label: '720p' }
-]
-
-const languageOptions = [
-  { value: 'all', label: 'Todos' },
-  { value: 'ESP', label: 'ESP' },
-  { value: 'VOSE', label: 'VOSE' },
-  { value: 'DUAL', label: 'DUAL' }
-]
-
-const statusOptions = [
-  { value: 'all', label: 'Todos' },
-  { value: 'pending', label: 'Pendiente' },
-  { value: 'watching', label: 'Viendo' },
-  { value: 'completed', label: 'Completada' },
-  { value: 'paused', label: 'Pausada' }
-]
+import { useTranslation } from '@/i18n'
 
 function Pill({ active, onClick, children, disabled = false }) {
   return (
@@ -58,7 +30,37 @@ export default function FilterBar({
   onSearch,
   fixedType = null
 }) {
+  const { t } = useTranslation()
   const [query, setQuery] = useState(filters.query || '')
+
+  const typeOptions = [
+    { value: 'all', label: t('catalog.typeAll') },
+    { value: 'movie', label: t('catalog.typeMovie') },
+    { value: 'series', label: t('catalog.typeSeries') },
+    { value: 'book', label: t('catalog.typeBook') }
+  ]
+
+  const qualityOptions = [
+    { value: 'all', label: t('catalog.qualityAll') },
+    { value: '4K', label: '4K' },
+    { value: '1080p', label: '1080p' },
+    { value: '720p', label: '720p' }
+  ]
+
+  const languageOptions = [
+    { value: 'all', label: t('catalog.languageAll') },
+    { value: 'ESP', label: 'ESP' },
+    { value: 'VOSE', label: 'VOSE' },
+    { value: 'DUAL', label: 'DUAL' }
+  ]
+
+  const statusOptions = [
+    { value: 'all', label: t('catalog.statusAll') },
+    { value: 'pending', label: t('status.pending') },
+    { value: 'watching', label: t('status.watching') },
+    { value: 'completed', label: t('status.completed') },
+    { value: 'paused', label: t('status.paused') }
+  ]
 
   useEffect(() => {
     setQuery(filters.query || '')
@@ -86,14 +88,14 @@ export default function FilterBar({
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar dentro de tu biblioteca..."
+            placeholder={t('catalog.searchPlaceholder')}
             className="w-full bg-transparent text-sm text-[color:var(--text-primary)] outline-none placeholder:text-[color:var(--text-muted)]"
           />
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <GroupLabel>Tipo</GroupLabel>
+        <GroupLabel>{t('catalog.type')}</GroupLabel>
         {typeOptions.map((option) => (
           <Pill
             key={option.value}
@@ -107,7 +109,7 @@ export default function FilterBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <GroupLabel>Calidad</GroupLabel>
+        <GroupLabel>{t('catalog.quality')}</GroupLabel>
         {qualityOptions.map((option) => (
           <Pill
             key={option.value}
@@ -120,7 +122,7 @@ export default function FilterBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <GroupLabel>Idioma</GroupLabel>
+        <GroupLabel>{t('catalog.language')}</GroupLabel>
         {languageOptions.map((option) => (
           <Pill
             key={option.value}
@@ -133,7 +135,7 @@ export default function FilterBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <GroupLabel>Estado</GroupLabel>
+        <GroupLabel>{t('catalog.status')}</GroupLabel>
         {statusOptions.map((option) => (
           <Pill
             key={option.value}

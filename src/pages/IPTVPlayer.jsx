@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import Hls from 'hls.js'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useToast } from '@/components/ui/Toast'
+import { useTranslation } from '@/i18n'
 
 function BackIcon() {
   return (
@@ -32,6 +33,7 @@ function isExternalOnlyStream(url) {
 }
 
 export default function IPTVPlayer() {
+  const { t } = useTranslation()
   const videoRef = useRef(null)
   const hlsRef = useRef(null)
   const hideTimerRef = useRef(null)
@@ -48,7 +50,7 @@ export default function IPTVPlayer() {
   const [volume, setVolume] = useState(1)
   const [error, setError] = useState('')
   const [debugInfo, setDebugInfo] = useState(null)
-  const [status, setStatus] = useState('Conectando...')
+  const [status, setStatus] = useState(t('iptvPlayer.connecting'))
   const [controlsVisible, setControlsVisible] = useState(true)
   const [reloadNonce, setReloadNonce] = useState(0)
 
@@ -81,7 +83,7 @@ export default function IPTVPlayer() {
 
     setError('')
     setDebugInfo(null)
-    setStatus('Conectando...')
+    setStatus(t('iptvPlayer.connecting'))
     setPlaying(false)
     cleanupPlayback(video)
     let bridgeStarted = false
@@ -93,13 +95,13 @@ export default function IPTVPlayer() {
     const safeSetError = (message) => {
       if (disposed || playbackIdRef.current !== playbackId) return
       setError(message)
-      setStatus('No se pudo reproducir')
+      setStatus(t('iptvPlayer.playFailed'))
     }
 
     const startVideo = async () => {
       if (disposed || playbackIdRef.current !== playbackId) return
       try {
-        setStatus('Iniciando reproduccion...')
+        setStatus(t('iptvPlayer.startingPlayback'))
         video.volume = volume
         video.muted = false
         await video.play()
@@ -108,12 +110,12 @@ export default function IPTVPlayer() {
         setError('')
         setStatus('')
       } catch (playError) {
-        safeSetError(playError?.message || 'Pulsa reproducir para iniciar este canal.')
+        safeSetError(playError?.message || t('iptvPlayer.pressPlay'))
       }
     }
 
     function loadHls(url) {
-      setStatus('Cargando HLS...')
+      setStatus(t('iptvPlayer.loadingHls'))
       const hls = new Hls({
         lowLatencyMode: true,
         backBufferLength: 30,
@@ -131,32 +133,32 @@ export default function IPTVPlayer() {
         if (!data?.fatal) return
         const details = data?.details || ''
         if (details.includes('manifestLoadTimeOut')) {
-          safeSetError('El canal HLS no responde a tiempo. Si es RTP/UDP/RTSP, el bridge no esta sirviendo la playlist local.')
+          safeSetError(t('iptvPlayer.hlsNoResponse'))
           return
         }
         if (details.includes('fragLoadTimeOut') || details.includes('bufferStalledError')) {
-          safeSetError('El canal se ha quedado sin buffer. Puede que el stream original sea inestable o que el bridge no genere segmentos suficientemente rapido.')
+          safeSetError(t('iptvPlayer.noBuffer'))
           return
         }
-        safeSetError(details || 'No se pudo reproducir este stream HLS.')
+        safeSetError(details || t('iptvPlayer.hlsFailed'))
       })
     }
 
     function loadDirect(url) {
       if (!isHlsUrl) {
-        setError('Este canal no parece HLS/M3U8. Chromium puede no reproducir TS directo; si falla, abre VLC.')
+        setError(t('iptvPlayer.notHls'))
       }
       video.addEventListener('loadedmetadata', startVideo, { once: true })
       video.addEventListener('canplay', startVideo, { once: true })
-      video.addEventListener('error', () => safeSetError('El reproductor interno no pudo cargar este canal.'), { once: true })
+      video.addEventListener('error', () => safeSetError(t('iptvPlayer.internalLoadFailed')), { once: true })
       video.src = url
       video.load()
     }
 
     if (isExternalOnlyStream(current.url)) {
-      setStatus('Preparando bridge IPTV...')
+      setStatus(t('iptvPlayer.preparingBridge'))
       bridgeTimeout = window.setTimeout(() => {
-        safeSetError('No se pudo preparar el canal IPTV en 3 minutos. Prueba abrirlo en VLC o revisa la red multicast.')
+        safeSetError(t('iptvPlayer.bridgeTimeout'))
       }, 180000)
       window.electronAPI?.iptvStartBridge?.(current.url).then((result) => {
         window.clearTimeout(bridgeTimeout)
@@ -165,15 +167,15 @@ export default function IPTVPlayer() {
         }
         setDebugInfo(result || null)
         if (!result?.ok || !result.hlsUrl) {
-          safeSetError(result?.error || 'No se pudo preparar el bridge IPTV. Prueba abrirlo en VLC.')
+          safeSetError(result?.error || t('iptvPlayer.bridgeFailed'))
           return
         }
         bridgeStarted = true
-        setStatus(`Bridge IPTV listo (${result.engine || 'desconocido'})`)
+        setStatus(t('iptvPlayer.bridgeReady', { engine: result.engine || t('iptvPlayer.unknown') }))
         loadHls(result.hlsUrl)
       }).catch((bridgeError) => {
         window.clearTimeout(bridgeTimeout)
-        safeSetError(bridgeError?.message || 'No se pudo preparar el bridge IPTV. Prueba abrirlo en VLC.')
+        safeSetError(bridgeError?.message || t('iptvPlayer.bridgeFailed'))
       })
     } else if (isHlsUrl && Hls.isSupported() && !canNative) {
       loadHls(current.url)
@@ -220,7 +222,7 @@ export default function IPTVPlayer() {
         setPlaying(true)
         setError('')
       } catch (playError) {
-        setError(playError?.message || 'No se pudo iniciar el canal.')
+        setError(playError?.message || t('iptvPlayer.cantStartChannel'))
       }
     } else {
       video.pause()
@@ -230,14 +232,14 @@ export default function IPTVPlayer() {
 
   async function openExternal() {
     const result = await window.electronAPI?.playerOpen?.(current.url, 0)
-    show(result?.ok ? 'Abriendo en VLC' : result?.error || 'No se pudo abrir VLC', result?.ok ? 'success' : 'error')
+    show(result?.ok ? t('iptvPlayer.openingVlc') : (result?.error || t('iptvPlayer.cantOpenVlc')), result?.ok ? 'success' : 'error')
   }
 
   function nextChannel(direction) {
     if (!channels.length) return
     showControls()
     setError('')
-    setStatus('Conectando...')
+    setStatus(t('iptvPlayer.connecting'))
     setIndex((value) => (value + direction + channels.length) % channels.length)
   }
 
@@ -253,7 +255,7 @@ export default function IPTVPlayer() {
   if (!current?.url) {
     return (
       <div className="flex h-full items-center justify-center bg-black text-white/70">
-        No hay canal seleccionado.
+        {t('iptvPlayer.noChannel')}
       </div>
     )
   }
@@ -274,8 +276,8 @@ export default function IPTVPlayer() {
           className="absolute inset-0 h-full w-full bg-black object-contain"
           playsInline
           controls={false}
-          onLoadStart={() => setStatus('Conectando...')}
-          onWaiting={() => setStatus('Buffering...')}
+          onLoadStart={() => setStatus(t('iptvPlayer.connecting'))}
+          onWaiting={() => setStatus(t('iptvPlayer.buffering'))}
           onCanPlay={() => {
             if (!error) setStatus('')
           }}
@@ -286,8 +288,8 @@ export default function IPTVPlayer() {
           }}
           onError={() => {
             if (activeUrlRef.current === current.url) {
-              setError('El reproductor interno no pudo cargar este canal.')
-              setStatus('No se pudo reproducir')
+              setError(t('iptvPlayer.internalLoadFailed'))
+              setStatus(t('iptvPlayer.playFailed'))
             }
           }}
         />
@@ -307,14 +309,14 @@ export default function IPTVPlayer() {
         >
           <button type="button" onClick={() => navigate('/iptv')} className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-black/35 px-4 py-2 text-sm text-white backdrop-blur hover:bg-white/10">
             <BackIcon />
-            Volver
+            {t('iptvPlayer.back')}
           </button>
           <div className="min-w-0 text-center">
             <p className="truncate text-xl font-semibold text-white drop-shadow">{current.name || 'IPTV'}</p>
-            <p className="truncate text-xs uppercase tracking-[0.18em] text-white/55">{current.group || 'Sin grupo'} · {current.source || 'IPTV'}</p>
+            <p className="truncate text-xs uppercase tracking-[0.18em] text-white/55">{current.group || t('iptvPlayer.noGroup')} · {current.source || 'IPTV'}</p>
           </div>
           <button type="button" onClick={openExternal} className="rounded-xl border border-white/15 bg-black/35 px-4 py-2 text-sm text-white backdrop-blur hover:bg-white/10">
-            Abrir VLC
+            {t('iptvPlayer.openVlc')}
           </button>
         </div>
 
@@ -323,12 +325,12 @@ export default function IPTVPlayer() {
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <span className="min-w-0 whitespace-pre-wrap">
                 {error}
-                {debugInfo?.engine ? <span className="mt-2 block text-xs text-white/50">Bridge: {debugInfo.engine}</span> : null}
-                {debugInfo?.outputDir ? <span className="mt-1 block break-all text-xs text-white/50">Temp: {debugInfo.outputDir}</span> : null}
-                {debugInfo?.logPath ? <span className="mt-1 block break-all text-xs text-white/50">Log: {debugInfo.logPath}</span> : null}
+                {debugInfo?.engine ? <span className="mt-2 block text-xs text-white/50">{t('iptvPlayer.bridge', { engine: debugInfo.engine })}</span> : null}
+                {debugInfo?.outputDir ? <span className="mt-1 block break-all text-xs text-white/50">{t('iptvPlayer.temp', { dir: debugInfo.outputDir })}</span> : null}
+                {debugInfo?.logPath ? <span className="mt-1 block break-all text-xs text-white/50">{t('iptvPlayer.log', { path: debugInfo.logPath })}</span> : null}
               </span>
               <button type="button" onClick={openExternal} className="rounded-xl bg-[#f3cf63] px-4 py-2 text-sm font-semibold text-black hover:brightness-110">
-                Abrir en VLC
+                {t('iptvPlayer.openInVlc')}
               </button>
             </div>
           </div>
@@ -351,14 +353,14 @@ export default function IPTVPlayer() {
           <div className="rounded-[24px] border border-white/10 bg-[#07090f]/78 p-4 shadow-2xl backdrop-blur-xl">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => nextChannel(-1)} disabled={!channels.length} className="rounded-xl border border-white/10 px-3 py-2 text-sm text-white hover:bg-white/10 disabled:opacity-40">Anterior</button>
+                <button type="button" onClick={() => nextChannel(-1)} disabled={!channels.length} className="rounded-xl border border-white/10 px-3 py-2 text-sm text-white hover:bg-white/10 disabled:opacity-40">{t('iptvPlayer.previous')}</button>
                 <button type="button" onClick={togglePlay} className="flex h-12 w-12 items-center justify-center rounded-full bg-[color:var(--accent)] text-white hover:brightness-110">
                   {playing ? <PauseIcon /> : <PlayIcon />}
                 </button>
-                <button type="button" onClick={() => nextChannel(1)} disabled={!channels.length} className="rounded-xl border border-white/10 px-3 py-2 text-sm text-white hover:bg-white/10 disabled:opacity-40">Siguiente</button>
+                <button type="button" onClick={() => nextChannel(1)} disabled={!channels.length} className="rounded-xl border border-white/10 px-3 py-2 text-sm text-white hover:bg-white/10 disabled:opacity-40">{t('iptvPlayer.next')}</button>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-xs uppercase tracking-[0.18em] text-white/45">Volumen</span>
+                <span className="text-xs uppercase tracking-[0.18em] text-white/45">{t('iptvPlayer.volume')}</span>
                 <input
                   type="range"
                   min="0"
@@ -372,10 +374,10 @@ export default function IPTVPlayer() {
                   }}
                 />
                 <button type="button" onClick={() => setReloadNonce((value) => value + 1)} className="rounded-xl border border-white/10 px-3 py-2 text-sm text-white hover:bg-white/10">
-                  Recargar
+                  {t('iptvPlayer.reload')}
                 </button>
                 <button type="button" onClick={toggleFullscreen} className="rounded-xl border border-white/10 px-3 py-2 text-sm text-white hover:bg-white/10">
-                  Pantalla completa
+                  {t('iptvPlayer.fullscreen')}
                 </button>
               </div>
             </div>

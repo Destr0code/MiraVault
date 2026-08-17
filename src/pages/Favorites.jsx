@@ -2,6 +2,7 @@ import { useFavoritesStore } from '@/store/favoritesStore'
 import MediaCard from '@/components/catalog/MediaCard'
 import EmptyState from '@/components/ui/EmptyState'
 import { useToast } from '@/components/ui/Toast'
+import { useTranslation } from '@/i18n'
 
 function HeartOffIcon() {
   return (
@@ -25,20 +26,21 @@ export default function Favorites() {
   const favorites = useFavoritesStore((state) => state.favorites)
   const removeFavorite = useFavoritesStore((state) => state.removeFavorite)
   const { show } = useToast()
+  const { t } = useTranslation()
 
   function handleRemove(id) {
     removeFavorite(id)
-    show('Eliminado de favoritos', 'info')
+    show(t('favorites.removed'), 'info')
   }
 
   return (
     <div className="space-y-6">
       <header className="space-y-3">
-        <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">Coleccion</p>
+        <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">{t('favorites.collection')}</p>
         <div>
-          <h1 className="text-4xl font-semibold text-[color:var(--text-primary)]">Favoritos</h1>
+          <h1 className="text-4xl font-semibold text-[color:var(--text-primary)]">{t('favorites.title')}</h1>
           <p className="mt-2 max-w-2xl text-sm text-[color:var(--text-secondary)]">
-            Guarda tus titulos favoritos y recuperalos rapido cuando quieras reproducirlos o revisarlos.
+            {t('favorites.description')}
           </p>
         </div>
       </header>
@@ -57,7 +59,7 @@ export default function Favorites() {
                       handleRemove(item.id)
                     }}
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-[#7c2632]/85 text-white opacity-0 transition hover:bg-[#e05555] group-hover:opacity-100"
-                    aria-label="Quitar de favoritos"
+                    aria-label={t('favorites.removeAria')}
                   >
                     <CloseIcon />
                   </button>
@@ -69,8 +71,8 @@ export default function Favorites() {
       ) : (
         <EmptyState
           icon={<HeartOffIcon />}
-          title="Aun no tienes favoritos"
-          description="Marca contenido con el corazon para construir tu lista personal y volver a ella cuando quieras."
+          title={t('favorites.emptyTitle')}
+          description={t('favorites.emptyDescription')}
         />
       )}
     </div>

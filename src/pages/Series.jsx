@@ -1,10 +1,12 @@
 import CatalogPage from '@/components/catalog/CatalogPage'
+import { useTranslation } from '@/i18n'
 
 export default function Series() {
+  const { t } = useTranslation()
   return (
     <CatalogPage
-      title="Series"
-      description="Series ordenadas por temporadas y episodios a partir de los archivos que ya tienes descargados."
+      title={t('series.title')}
+      description={t('series.description')}
       initialType="series"
     />
   )

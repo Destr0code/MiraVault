@@ -3,8 +3,11 @@ import { useThemeStore } from '@/store/themeStore'
 import { useToast } from '@/components/ui/Toast'
 import { themes } from '@/config/themes'
 import BrandMark from '@/components/ui/BrandMark'
+import { useTranslation, supportedLanguages } from '@/i18n'
+import { useLanguageStore } from '@/store/languageStore'
 
 function ThemeCard({ theme, active, onClick }) {
+  const { t } = useTranslation()
   return (
     <button
       type="button"
@@ -22,8 +25,8 @@ function ThemeCard({ theme, active, onClick }) {
       />
       <div className="mt-4 flex items-center justify-between">
         <div>
-          <p className="text-lg font-medium text-[color:var(--text-primary)]">{theme.name}</p>
-          <p className="text-sm text-[color:var(--text-secondary)]">Tema visual</p>
+          <p className="text-lg font-medium text-[color:var(--text-primary)]">{t(`themeNames.${theme.id}`)}</p>
+          <p className="text-sm text-[color:var(--text-secondary)]">{t('settings.themeVisual')}</p>
         </div>
         <div className="flex gap-2">
           {theme.colors.map((color) => (
@@ -37,6 +40,8 @@ function ThemeCard({ theme, active, onClick }) {
 
 export default function Settings() {
   const { theme, setTheme } = useThemeStore()
+  const { language, setLanguage } = useLanguageStore()
+  const { t } = useTranslation()
   const [playerConfig, setPlayerConfig] = useState({ playerPath: '', playerName: '' })
   const [libraryStats, setLibraryStats] = useState({ total: 0, episodes: 0, totalSize: 0 })
   const [supportInfo, setSupportInfo] = useState(null)
@@ -85,41 +90,41 @@ export default function Settings() {
 
   async function handleSavePlayer() {
     await window.electronAPI?.playerSaveConfig?.(playerConfig)
-    show('Configuracion de reproductor guardada', 'success')
+    show(t('settings.playerSaved'), 'success')
   }
 
   async function handleUseSystemDefault() {
     const cfg = { playerPath: '', playerName: '' }
     setPlayerConfig(cfg)
     await window.electronAPI?.playerSaveConfig?.(cfg)
-    show('Se usara la app por defecto del sistema', 'info')
+    show(t('settings.usingDefaultApp'), 'info')
   }
 
   async function handleCopySupportInfo() {
     const result = await window.electronAPI?.appCopySupportInfo?.()
     if (result?.ok) {
       setSupportInfo(result.info)
-      show('Informacion de soporte copiada', 'success')
+      show(t('settings.supportInfoCopied'), 'success')
     } else {
-      show('No se pudo copiar la informacion de soporte', 'error')
+      show(t('settings.supportInfoCopyFailed'), 'error')
     }
   }
 
   return (
     <div className="space-y-6">
       <header className="space-y-3">
-        <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">Preferencias</p>
+        <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">{t('settings.eyebrow')}</p>
         <div>
-          <h1 className="text-4xl font-semibold text-[color:var(--text-primary)]">Ajustes</h1>
+          <h1 className="text-4xl font-semibold text-[color:var(--text-primary)]">{t('settings.title')}</h1>
           <p className="mt-2 max-w-2xl text-sm text-[color:var(--text-secondary)]">
-            Personaliza la apariencia, el reproductor y la biblioteca local.
+            {t('settings.subtitle')}
           </p>
         </div>
       </header>
 
       <section className="space-y-4 rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
         <div>
-          <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">Apariencia</h2>
+          <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">{t('settings.appearance')}</h2>
 
         </div>
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
@@ -133,20 +138,43 @@ export default function Settings() {
       </section>
 
       <section className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
-        <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">Reproductor de video</h2>
+        <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">{t('settings.language')}</h2>
         <p className="mt-2 text-sm leading-6 text-[color:var(--text-secondary)]">
-          MiraVault usa VLC como reproductor externo preferido para MKV, audio multicanal, subtitulos y pantalla completa.
-          Instala VLC en Windows o selecciona manualmente la ruta del ejecutable.
+          {t('settings.languageDescription')}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          {supportedLanguages.map((lang) => (
+            <button
+              key={lang.code}
+              type="button"
+              onClick={() => setLanguage(lang.code)}
+              className={[
+                'rounded-xl border px-5 py-2.5 text-sm font-medium transition',
+                language === lang.code
+                  ? 'border-[color:var(--accent)] bg-[color:var(--accent-muted)] text-[color:var(--text-primary)]'
+                  : 'border-[color:var(--border)] text-[color:var(--text-secondary)] hover:bg-[color:var(--bg-hover)]'
+              ].join(' ')}
+            >
+              {lang.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
+        <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">{t('settings.videoPlayer')}</h2>
+        <p className="mt-2 text-sm leading-6 text-[color:var(--text-secondary)]">
+          {t('settings.videoPlayerDescription')}
         </p>
         <div className="mt-4 space-y-4">
           <div className="rounded-[20px] border border-[color:var(--border)] bg-black/10 p-4">
             {playerConfig.playerPath ? (
               <div>
-                <p className="text-lg font-medium text-[#84d49c]">{playerConfig.playerName || 'Reproductor configurado'}</p>
+                <p className="text-lg font-medium text-[#84d49c]">{playerConfig.playerName || t('settings.playerConfigured')}</p>
                 <p className="mt-1 text-sm text-[color:var(--text-secondary)]">{playerConfig.playerPath}</p>
               </div>
             ) : (
-              <p className="text-sm text-[color:var(--text-muted)]">Usando VLC instalado si esta disponible</p>
+              <p className="text-sm text-[color:var(--text-muted)]">{t('settings.usingVlc')}</p>
             )}
           </div>
 
@@ -155,14 +183,14 @@ export default function Settings() {
               readOnly
               value={playerConfig.playerPath}
               className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm text-[color:var(--text-primary)]"
-              placeholder="Ruta del ejecutable"
+              placeholder={t('settings.exePath')}
             />
             <button
               type="button"
               onClick={handleSelectPlayer}
               className="rounded-xl border border-[color:var(--border)] px-4 py-3 text-sm text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)]"
             >
-              Examinar
+              {t('settings.browse')}
             </button>
           </div>
 
@@ -170,7 +198,7 @@ export default function Settings() {
             value={playerConfig.playerName}
             onChange={(event) => setPlayerConfig((current) => ({ ...current, playerName: event.target.value }))}
             className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm text-[color:var(--text-primary)] outline-none focus:border-[color:var(--accent)]"
-            placeholder="Nombre del reproductor"
+            placeholder={t('settings.playerName')}
           />
 
           <div className="flex flex-wrap gap-3">
@@ -179,34 +207,34 @@ export default function Settings() {
               onClick={handleSavePlayer}
               className="rounded-xl bg-[color:var(--accent)] px-5 py-3 text-sm font-medium text-white transition hover:brightness-110"
             >
-              Guardar
+              {t('settings.save')}
             </button>
             <button
               type="button"
               onClick={handleUseSystemDefault}
               className="rounded-xl border border-[color:var(--border)] px-5 py-3 text-sm text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)]"
             >
-              Usar app por defecto
+              {t('settings.useDefaultApp')}
             </button>
           </div>
         </div>
       </section>
 
       <section className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
-        <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">Biblioteca local</h2>
+        <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">{t('settings.localLibrary')}</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           <div className="rounded-[20px] border border-[color:var(--border)] bg-black/10 p-4">
-            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Titulos</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('settings.titles')}</p>
             <p className="mt-3 text-lg font-medium text-[color:var(--text-primary)]">{libraryStats.total}</p>
           </div>
           <div className="rounded-[20px] border border-[color:var(--border)] bg-black/10 p-4">
-            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Episodios</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('settings.episodes')}</p>
             <p className="mt-3 text-lg font-medium text-[color:var(--text-primary)]">{libraryStats.episodes}</p>
           </div>
           <div className="rounded-[20px] border border-[color:var(--border)] bg-black/10 p-4">
-            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Modo</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('settings.mode')}</p>
             <p className="mt-3 text-sm leading-6 text-[color:var(--text-secondary)]">
-              MiraVault organiza archivos locales, guarda progreso de visionado y no gestiona descargas.
+              {t('settings.localLibraryMode')}
             </p>
           </div>
         </div>
@@ -215,9 +243,9 @@ export default function Settings() {
       <section className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">Soporte</h2>
+            <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">{t('settings.support')}</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-[color:var(--text-secondary)]">
-              Si algo falla, copia esta informacion y pegala en GitHub o en una conversacion de soporte. No incluye archivos multimedia ni contenido privado, solo configuracion tecnica basica.
+              {t('settings.supportDescription')}
             </p>
           </div>
           <button
@@ -225,40 +253,39 @@ export default function Settings() {
             onClick={handleCopySupportInfo}
             className="rounded-xl border border-[color:var(--border)] px-5 py-3 text-sm text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)]"
           >
-            Copiar info para soporte
+            {t('settings.copySupportInfo')}
           </button>
         </div>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           <div className="rounded-[20px] border border-[color:var(--border)] bg-black/10 p-4">
-            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Version</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('settings.version')}</p>
             <p className="mt-3 text-lg font-medium text-[color:var(--text-primary)]">{supportInfo?.app?.version || '0.4.3'}</p>
           </div>
           <div className="rounded-[20px] border border-[color:var(--border)] bg-black/10 p-4">
-            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Sistema</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('settings.system')}</p>
             <p className="mt-3 text-sm text-[color:var(--text-secondary)]">
               {supportInfo?.runtime ? `${supportInfo.runtime.platform} ${supportInfo.runtime.arch}` : 'Windows'}
             </p>
           </div>
           <div className="rounded-[20px] border border-[color:var(--border)] bg-black/10 p-4">
-            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">Modo</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-[color:var(--text-muted)]">{t('settings.mode')}</p>
             <p className="mt-3 text-sm text-[color:var(--text-secondary)]">
-              {supportInfo?.app?.packaged ? 'Instalada' : 'Desarrollo'}
+              {supportInfo?.app?.packaged ? t('settings.packaged') : t('settings.development')}
             </p>
           </div>
         </div>
       </section>
 
       <section className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
-        <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">Acerca de</h2>
+        <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">{t('settings.about')}</h2>
         <div className="mt-4 flex items-center gap-4 rounded-[22px] border border-[color:var(--border)] bg-black/10 p-5">
           <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-[20px] bg-[color:var(--accent-muted)]">
             <BrandMark className="h-12 w-12 object-contain text-[color:var(--accent)]" />
           </div>
           <div>
-            <p className="text-2xl font-semibold text-[color:var(--text-primary)]">MiraVault v{supportInfo?.app?.version || '0.4.3'}</p>
+            <p className="text-2xl font-semibold text-[color:var(--text-primary)]">{t('settings.appVersion', { version: supportInfo?.app?.version || '0.4.3' })}</p>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-[color:var(--text-secondary)]">
-              Organizador de biblioteca local para peliculas, series y libros con deteccion automatica de temporadas,
-              episodios, calidad, idioma, caratulas, metadatos y progreso de visionado.
+              {t('settings.aboutDescription')}
             </p>
           </div>
         </div>

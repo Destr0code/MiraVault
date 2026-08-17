@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '@/components/ui/Toast'
+import { useTranslation } from '@/i18n'
 
 const STORAGE_KEY = 'mv-iptv-playlists'
 const LEGACY_STORAGE_KEY = `${'t'}v-iptv-playlists`
@@ -35,13 +36,13 @@ function parseM3U(text, sourceName = 'IPTV') {
     if (line.startsWith('#EXTINF')) {
       const commaIndex = line.indexOf(',')
       const metadata = commaIndex >= 0 ? line.slice(0, commaIndex) : line
-      const title = commaIndex >= 0 ? line.slice(commaIndex + 1).trim() : 'Canal sin nombre'
+      const title = commaIndex >= 0 ? line.slice(commaIndex + 1).trim() : ''
       const attrs = parseAttributes(metadata)
       current = {
         id: `${sourceName}:${channels.length}:${title}`,
         name: attrs['tvg-name'] || title,
         logo: attrs['tvg-logo'] || '',
-        group: attrs['group-title'] || 'Sin grupo',
+        group: attrs['group-title'] || '',
         url: '',
         source: sourceName
       }
@@ -91,6 +92,7 @@ function getChannelKey(channel) {
 }
 
 export default function IPTV() {
+  const { t } = useTranslation()
   const { show } = useToast()
   const navigate = useNavigate()
   const [playlists, setPlaylists] = useState([])
@@ -133,7 +135,7 @@ export default function IPTV() {
 
   async function addFromUrl() {
     if (!url.trim()) {
-      show('Pega una URL M3U/M3U8', 'error')
+      show(t('iptv.pasteUrl'), 'error')
       return
     }
 
@@ -142,7 +144,7 @@ export default function IPTV() {
     setLoading(false)
 
     if (!result?.ok) {
-      show(result?.error || 'No se pudo cargar la lista IPTV', 'error')
+      show(result?.error || t('iptv.loadFailed'), 'error')
       return
     }
 
@@ -155,12 +157,12 @@ export default function IPTV() {
     }
     persist([playlist, ...playlists.filter((entry) => entry.url !== playlist.url)])
     setUrl('')
-    show(`Lista cargada: ${parseM3U(result.text, playlist.name).length} canales`, 'success')
+    show(t('iptv.listLoaded', { count: parseM3U(result.text, playlist.name).length }), 'success')
   }
 
   function addManual() {
     if (!manualText.trim()) {
-      show('Pega el contenido M3U primero', 'error')
+      show(t('iptv.pasteContentFirst'), 'error')
       return
     }
 
@@ -173,7 +175,7 @@ export default function IPTV() {
     }
     persist([playlist, ...playlists])
     setManualText('')
-    show(`Lista anadida: ${parseM3U(playlist.content, playlist.name).length} canales`, 'success')
+    show(t('iptv.listAdded', { count: parseM3U(playlist.content, playlist.name).length }), 'success')
   }
 
   async function refreshPlaylist(playlist) {
@@ -182,11 +184,11 @@ export default function IPTV() {
     const result = await window.electronAPI?.iptvFetchPlaylist?.(playlist.url)
     setLoading(false)
     if (!result?.ok) {
-      show(result?.error || 'No se pudo actualizar', 'error')
+      show(result?.error || t('iptv.refreshFailed'), 'error')
       return
     }
     persist(playlists.map((entry) => entry.id === playlist.id ? { ...entry, content: result.text, updatedAt: Date.now() } : entry))
-    show('Lista actualizada', 'success')
+    show(t('iptv.listUpdated'), 'success')
   }
 
   function playChannel(channel) {
@@ -206,55 +208,55 @@ export default function IPTV() {
     const nextFavorites = isFavorite ? favorites.filter((entry) => entry !== key) : [...favorites, key]
     setFavorites(nextFavorites)
     saveFavorites(nextFavorites)
-    show(isFavorite ? 'Canal quitado de favoritos' : 'Canal anadido a favoritos', 'info')
+    show(isFavorite ? t('iptv.channelRemovedFavorites') : t('iptv.channelAddedFavorites'), 'info')
   }
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">Streaming</p>
+          <p className="text-xs uppercase tracking-[0.32em] text-[color:var(--text-muted)]">{t('iptv.eyebrow')}</p>
           <h1 className="mt-2 text-4xl font-semibold text-[color:var(--text-primary)]">IPTV</h1>
           <p className="mt-2 max-w-2xl text-sm text-[color:var(--text-secondary)]">
-            Anade listas M3U/M3U8 y abre canales con VLC o el reproductor externo configurado.
+            {t('iptv.description')}
           </p>
         </div>
         <div className="rounded-full bg-[color:var(--accent-muted)] px-4 py-2 text-sm text-[color:var(--accent)]">
-          {channels.length} canales - {favorites.length} favoritos
+          {t('iptv.channelsFavorites', { channels: channels.length, favorites: favorites.length })}
         </div>
       </header>
 
       <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(340px,0.65fr)]">
         <div className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
-          <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">Anadir lista</h2>
+          <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">{t('iptv.addList')}</h2>
           <div className="mt-4 grid gap-3 md:grid-cols-[180px_minmax(0,1fr)_auto]">
-            <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nombre" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+            <input value={name} onChange={(event) => setName(event.target.value)} placeholder={t('iptv.name')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
             <input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://.../lista.m3u" className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
             <button type="button" onClick={addFromUrl} disabled={loading} className="rounded-xl bg-[color:var(--accent)] px-5 py-3 text-sm font-medium text-white disabled:opacity-60">
-              {loading ? 'Cargando...' : 'Cargar URL'}
+              {loading ? t('iptv.loadingShort') : t('iptv.loadUrl')}
             </button>
           </div>
-          <textarea value={manualText} onChange={(event) => setManualText(event.target.value)} rows={5} placeholder="O pega aqui el contenido #EXTM3U..." className="mt-3 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+          <textarea value={manualText} onChange={(event) => setManualText(event.target.value)} rows={5} placeholder={t('iptv.pasteContent')} className="mt-3 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
           <button type="button" onClick={addManual} className="mt-3 rounded-xl border border-[color:var(--border)] px-5 py-3 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]">
-            Anadir contenido pegado
+            {t('iptv.addPasted')}
           </button>
         </div>
 
         <div className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
-          <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">Listas</h2>
+          <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">{t('iptv.lists')}</h2>
           <div className="mt-4 space-y-2">
             {playlists.length === 0 ? (
-              <p className="text-sm text-[color:var(--text-muted)]">Todavia no hay listas IPTV.</p>
+              <p className="text-sm text-[color:var(--text-muted)]">{t('iptv.noLists')}</p>
             ) : playlists.map((playlist) => (
               <div key={playlist.id} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)]/55 p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-[color:var(--text-primary)]">{playlist.name}</p>
-                    <p className="truncate text-xs text-[color:var(--text-muted)]">{playlist.url || 'Manual'} - {parseM3U(playlist.content, playlist.name).length} canales</p>
+                    <p className="truncate text-xs text-[color:var(--text-muted)]">{playlist.url || t('iptv.manual')} - {t('iptv.channelsCount', { count: parseM3U(playlist.content, playlist.name).length })}</p>
                   </div>
                   <div className="flex gap-2">
-                    {playlist.url ? <button type="button" onClick={() => refreshPlaylist(playlist)} className="rounded-lg px-2 py-1 text-xs text-[color:var(--accent)] hover:bg-[color:var(--accent-muted)]">Actualizar</button> : null}
-                    <button type="button" onClick={() => persist(playlists.filter((entry) => entry.id !== playlist.id))} className="rounded-lg px-2 py-1 text-xs text-[#e05555] hover:bg-[#e05555]/10">Quitar</button>
+                    {playlist.url ? <button type="button" onClick={() => refreshPlaylist(playlist)} className="rounded-lg px-2 py-1 text-xs text-[color:var(--accent)] hover:bg-[color:var(--accent-muted)]">{t('iptv.refresh')}</button> : null}
+                    <button type="button" onClick={() => persist(playlists.filter((entry) => entry.id !== playlist.id))} className="rounded-lg px-2 py-1 text-xs text-[#e05555] hover:bg-[#e05555]/10">{t('iptv.remove')}</button>
                   </div>
                 </div>
               </div>
@@ -265,11 +267,11 @@ export default function IPTV() {
 
       <section className="rounded-[24px] border border-[color:var(--border)] bg-[color:var(--bg-card)]/45 p-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">Canales</h2>
+          <h2 className="text-xl font-semibold text-[color:var(--text-primary)]">{t('iptv.channelsTitle')}</h2>
           <div className="flex flex-col gap-2 md:flex-row">
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar canal..." className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('iptv.searchChannel')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]" />
             <select value={group} onChange={(event) => setGroup(event.target.value)} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-secondary)] px-4 py-3 text-sm outline-none focus:border-[color:var(--accent)]">
-              {groups.map((entry) => <option key={entry} value={entry}>{entry === 'all' ? 'Todos los grupos' : entry}</option>)}
+              {groups.map((entry) => <option key={entry} value={entry}>{entry === 'all' ? t('iptv.allGroups') : entry}</option>)}
             </select>
             <button
               type="button"
@@ -281,7 +283,7 @@ export default function IPTV() {
                   : 'border border-[color:var(--border)] text-[color:var(--text-secondary)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--text-primary)]'
               ].join(' ')}
             >
-              Favoritos
+              {t('iptv.favorites')}
             </button>
           </div>
         </div>
@@ -296,14 +298,14 @@ export default function IPTV() {
                     {channel.logo ? <img src={channel.logo} alt="" className="h-full w-full object-contain" /> : <TvIcon />}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-[color:var(--text-primary)]">{channel.name}</p>
-                    <p className="truncate text-xs text-[color:var(--text-muted)]">{channel.group} - {channel.source}</p>
+                    <p className="truncate text-sm font-medium text-[color:var(--text-primary)]">{channel.name || t('iptv.unnamedChannel')}</p>
+                    <p className="truncate text-xs text-[color:var(--text-muted)]">{channel.group || t('iptv.noGroup')} - {channel.source}</p>
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={() => toggleFavorite(channel)}
-                  title={favorite ? 'Quitar de favoritos' : 'Anadir a favoritos'}
+                  title={favorite ? t('iptv.removeFromFavorites') : t('iptv.addToFavorites')}
                   className={[
                     'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-lg transition',
                     favorite
@@ -319,7 +321,7 @@ export default function IPTV() {
         </div>
 
         {channels.length > 0 && filteredChannels.length === 0 ? (
-          <p className="mt-6 text-center text-sm text-[color:var(--text-muted)]">No hay canales para ese filtro.</p>
+          <p className="mt-6 text-center text-sm text-[color:var(--text-muted)]">{t('iptv.noChannelsForFilter')}</p>
         ) : null}
       </section>
     </div>

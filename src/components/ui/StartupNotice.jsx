@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from '@/i18n'
 import BrandMark from './BrandMark'
 
 function UpdateIcon() {
@@ -21,6 +22,7 @@ function SparkIcon() {
 }
 
 export default function StartupNotice() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [modal, setModal] = useState(null)
   const [queue, setQueue] = useState([])
@@ -49,11 +51,11 @@ export default function StartupNotice() {
       )
       const onboarding = shouldShowOnboarding ? {
         type: 'onboarding',
-        title: 'Deja MiraVault listo en dos minutos',
+        title: 'startup.onboardingTitle',
         highlights: [
-          'Añade tu carpeta de biblioteca para que aparezcan tus series y peliculas.',
-          'Configura VLC o deja que Windows use tu reproductor por defecto.',
-          'Si usas IPTV, importa una lista M3U/M3U8 desde su apartado.'
+          'startup.highlight1',
+          'startup.highlight2',
+          'startup.highlight3'
         ]
       } : null
       const pending = [nextUpdate, onboarding].filter(Boolean)
@@ -80,10 +82,10 @@ export default function StartupNotice() {
 
   const isUpdate = modal.type === 'update'
   const isOnboarding = modal.type === 'onboarding'
-  const title = isUpdate ? 'Hay una version nueva de MiraVault' : modal.title
+  const title = isUpdate ? t('startup.updateTitle') : t(modal.title)
   const subtitle = isUpdate
-    ? `Tienes ${modal.currentVersion} y esta disponible ${modal.latestVersion}.`
-    : isOnboarding ? 'Primeros pasos recomendados.' : 'Primer arranque de esta version.'
+    ? t('startup.updateSubtitle', { current: modal.currentVersion, latest: modal.latestVersion })
+    : isOnboarding ? t('startup.onboardingSubtitle') : t('startup.versionSubtitle')
   const items = isUpdate
     ? (modal.body || '').split('\n').filter((line) => /^[-*]\s+/.test(line)).slice(0, 5).map((line) => line.replace(/^[-*]\s+/, ''))
     : modal.highlights || []
@@ -134,7 +136,7 @@ export default function StartupNotice() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="mb-1 text-xs font-semibold uppercase tracking-[0.28em] text-[color:var(--accent)]">
-                {isUpdate ? 'Actualizacion disponible' : isOnboarding ? 'Primeros pasos' : 'Version instalada'}
+                {isUpdate ? t('startup.updateAvailable') : isOnboarding ? t('startup.firstSteps') : t('startup.installedVersion')}
               </p>
               <h2 className="text-2xl font-semibold text-[color:var(--text-primary)]">{title}</h2>
               <p className="mt-1 text-sm text-[color:var(--text-muted)]">{subtitle}</p>
@@ -144,7 +146,7 @@ export default function StartupNotice() {
               onClick={close}
               className="rounded-full border border-white/10 px-3 py-1 text-sm text-[color:var(--text-secondary)] hover:bg-white/10 hover:text-[color:var(--text-primary)]"
             >
-              Cerrar
+              {t('startup.close')}
             </button>
           </div>
         </div>
@@ -155,13 +157,13 @@ export default function StartupNotice() {
               {items.map((item) => (
                 <div key={item} className="flex gap-3 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-card)]/70 p-3 text-sm text-[color:var(--text-secondary)]">
                   <span className="mt-0.5 text-[color:var(--accent)]"><SparkIcon /></span>
-                  <span>{item}</span>
+                  <span>{t(item)}</span>
                 </div>
               ))}
             </div>
           ) : (
             <p className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-card)]/70 p-4 text-sm text-[color:var(--text-secondary)]">
-              La nueva release ya esta publicada en GitHub. Puedes descargarla cuando quieras.
+              {t('startup.noItems')}
             </p>
           )}
 
@@ -178,7 +180,7 @@ export default function StartupNotice() {
                 onClick={() => setShowFullChangelog((value) => !value)}
                 className="text-sm font-medium text-[color:var(--accent)] hover:underline"
               >
-                {showFullChangelog ? 'Ocultar changelog completo' : 'Ver changelog completo'}
+                {showFullChangelog ? t('startup.hideFullChangelog') : t('startup.showFullChangelog')}
               </button>
               {showFullChangelog ? (
                 <pre className="max-h-56 overflow-auto rounded-2xl border border-[color:var(--border)] bg-black/25 p-4 text-xs leading-5 text-[color:var(--text-secondary)]">
@@ -191,13 +193,13 @@ export default function StartupNotice() {
           {isOnboarding ? (
             <div className="grid gap-3 sm:grid-cols-3">
               <button type="button" onClick={() => goTo('/folders')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-card)]/70 p-4 text-left text-sm text-[color:var(--text-primary)] hover:border-[color:var(--accent)]">
-                Añadir biblioteca
+                {t('startup.addLibrary')}
               </button>
               <button type="button" onClick={() => goTo('/settings')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-card)]/70 p-4 text-left text-sm text-[color:var(--text-primary)] hover:border-[color:var(--accent)]">
-                Configurar reproductor
+                {t('startup.configurePlayer')}
               </button>
               <button type="button" onClick={() => goTo('/iptv')} className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-card)]/70 p-4 text-left text-sm text-[color:var(--text-primary)] hover:border-[color:var(--accent)]">
-                Añadir IPTV
+                {t('startup.addIptv')}
               </button>
             </div>
           ) : null}
@@ -209,7 +211,7 @@ export default function StartupNotice() {
                 onClick={dismissUpdate}
                 className="rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm text-[color:var(--text-secondary)] hover:bg-[color:var(--bg-hover)]"
               >
-                No avisar de esta version
+                {t('startup.dontNotifyVersion')}
               </button>
             ) : null}
             <button
@@ -217,7 +219,7 @@ export default function StartupNotice() {
               onClick={close}
               className="rounded-xl border border-[color:var(--border)] px-4 py-2 text-sm text-[color:var(--text-primary)] hover:bg-[color:var(--bg-hover)]"
             >
-              {isUpdate ? 'Ahora no' : 'Entendido'}
+              {isUpdate ? t('startup.notNow') : t('startup.gotIt')}
             </button>
             {isUpdate ? (
               <button
@@ -225,7 +227,7 @@ export default function StartupNotice() {
                 onClick={openDownload}
                 className="rounded-xl bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
               >
-                Descargar instalador
+                {t('startup.downloadInstaller')}
               </button>
             ) : null}
           </div>

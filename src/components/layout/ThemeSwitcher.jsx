@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { themes } from '@/config/themes'
 import { useThemeStore } from '@/store/themeStore'
+import { useTranslation } from '@/i18n'
 
 function PaletteDots({ colors }) {
   return (
@@ -32,6 +33,7 @@ function ChevronIcon({ open }) {
 
 export default function ThemeSwitcher() {
   const { theme, setTheme } = useThemeStore()
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
   const activeTheme = themes.find((item) => item.id === theme) || themes[0]
@@ -52,14 +54,14 @@ export default function ThemeSwitcher() {
 
   return (
     <div ref={rootRef} className="relative space-y-3">
-      <p className="text-[11px] uppercase tracking-[0.22em] text-[color:var(--text-muted)]">Tema</p>
+      <p className="text-[11px] uppercase tracking-[0.22em] text-[color:var(--text-muted)]">{t('theme.label')}</p>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         className="flex w-full items-center gap-2 rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg-card)]/70 px-3 py-2 text-left text-sm text-[color:var(--text-primary)] transition hover:bg-[color:var(--bg-hover)]"
       >
         <PaletteDots colors={activeTheme.colors} />
-        <span className="min-w-0 flex-1 truncate">{activeTheme.label}</span>
+        <span className="min-w-0 flex-1 truncate">{t(`themeNames.${activeTheme.id}`)}</span>
         <ChevronIcon open={open} />
       </button>
 
@@ -80,7 +82,7 @@ export default function ThemeSwitcher() {
                 ].join(' ')}
               >
                 <PaletteDots colors={item.colors} />
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <span className="min-w-0 flex-1 truncate">{t(`themeNames.${item.id}`)}</span>
               </button>
             )
           })}
